@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "lib": ["ES2022"],
+    "declaration": true,
+    "outDir": "./dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@photobooth/shared": ["../../packages/shared/src"],
+      "@photobooth/validation": ["../../packages/validation/src"],
+      "@photobooth/image-processing": ["../../packages/image-processing/src"],
+      "@photobooth/database": ["../../packages/database/src"],
+      "@photobooth/template-engine": ["../../packages/template-engine/src"]
+    }
+  },
+  "include": ["src/**/*", "electron/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@photobooth/agent",
+  "version": "2.0.0",
+  "main": "dist/electron/main.js",
+  "scripts": {
+    "dev": "ts-node src/main.ts",
+    "build": "tsc",
+    "start": "electron .",
+    "package:mac": "electron-builder --mac",
+    "package:win": "electron-builder --win"
+  },
+  "dependencies": {
+    "@photobooth/shared": "workspace:*",
+    "@photobooth/validation": "workspace:*",
+    "@photobooth/image-processing": "workspace:*",
+    "better-sqlite3": "^9.4.3",
+    "dotenv": "^16.4.5",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.9",
+    "@types/node": "^20.12.7",
+    "@types/ws": "^8.5.10",
+    "electron": "^30.0.1",
+    "electron-builder": "^24.13.3",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.5"
+  }
+}

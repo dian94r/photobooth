@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photobooth Management Platform & Local Agent v2.0</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236366f1'><path d='M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z'/></svg>">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="platform-navbar">
+    <div class="brand-wrapper">
+      <div class="brand-logo-badge">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+      </div>
+      <div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span class="brand-title">PHOTOBOOTH CLOUD</span>
+          <span class="brand-version-tag">BLUEPRINT v2.0</span>
+        </div>
+        <div style="font-size: 0.7rem; color: var(--text-muted);">Tenant: Luminary Studio Experience</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab-btn active" onclick="switchView('booth')">
+        <span>📸</span> Booth Station
+      </button>
+      <button class="nav-tab-btn" onclick="switchView('dashboard')">
+        <span>📊</span> Dashboard
+      </button>
+      <button class="nav-tab-btn" onclick="switchView('agent')">
+        <span>🔌</span> Local Agent & Hardware
+      </button>
+      <button class="nav-tab-btn" onclick="switchView('template')">
+        <span>🎨</span> Template Studio
+      </button>
+      <button class="nav-tab-btn" onclick="switchView('gallery')">
+        <span>🌐</span> Digital Gallery
+      </button>
+    </nav>
+
+    <!-- Right Status Pill -->
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <div class="status-pill" id="globalAgentStatus">
+        <span class="status-dot pulse"></span>
+        <span id="globalAgentText">AGENT: ONLINE</span>
+      </div>
+      <div class="status-pill" style="background: rgba(99, 102, 241, 0.1); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.2);">
+        <span class="status-dot" style="background: #a5b4fc;"></span>
+        <span>DNP DS620: READY</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- 1. BOOTH STATION VIEW (Operator Touchscreen Interface) -->
+  <!-- ========================================================================= -->
+  <main id="view-booth" class="view-container active">
+    <div class="booth-layout">
+      <!-- Stage Viewport -->
+      <div class="stage-viewport">
+        <video id="boothVideo" autoplay playsinline muted></video>
+        <canvas id="boothSimulationCanvas"></canvas>
+
+        <!-- Shutter Flash -->
+        <div id="shutterFlash" class="shutter-flash"></div>
+
+        <!-- Countdown Overlay -->
+        <div id="countdownOverlay" class="countdown-overlay">
+          <div id="countdownNumber" class="countdown-number">3</div>
+        </div>
+
+        <!-- Viewport Top Badges -->
+        <div style="position: absolute; top: 18px; left: 18px; display: flex; gap: 10px; z-index: 10;">
+          <span class="status-pill" style="background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); border-color: rgba(255,255,255,0.15);">
+            <span class="status-dot pulse" style="background: #38bdf8;"></span>
+            <span id="sessionBadge">SESSION: IDLE</span>
+          </span>
+          <span id="activeCameraBadge" class="status-pill" style="background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); border-color: rgba(255,255,255,0.15); color: #e2e8f0;">
+            Camera: Live WebRTC
+          </span>
+        </div>
+      </div>
+
+      <!-- Booth Sidebar & Strip Slots -->
+      <div class="booth-sidebar">
+        <div class="glass-card-header" style="margin-bottom: 0.75rem;">
+          <span class="glass-card-title">Photo Strip (4x6)</span>
+          <span id="slotProgressText" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">0 / 3 SHOTS</span>
+        </div>
+
+        <div class="strip-slots-container">
+          <!-- Slot 1 -->
+          <div id="slot-0" class="strip-slot active">
+            <span class="slot-badge">Shot #1</span>
+            <span class="slot-placeholder" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Slot 1 Ready</span>
+          </div>
+          <!-- Slot 2 -->
+          <div id="slot-1" class="strip-slot">
+            <span class="slot-badge">Shot #2</span>
+            <span class="slot-placeholder" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Slot 2</span>
+          </div>
+          <!-- Slot 3 -->
+          <div id="slot-2" class="strip-slot">
+            <span class="slot-badge">Shot #3</span>
+            <span class="slot-placeholder" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Slot 3</span>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div style="margin-top: 1.25rem; display: flex; flex-direction: column; gap: 10px;">
+          <button id="btnStartSession" class="btn-primary" onclick="startBoothSession()">
+            <span>✨</span> Start New Session
+          </button>
+          <button id="btnCapturePhoto" class="btn-success" style="display: none;" onclick="triggerCountdownAndCapture()">
+            <span>📸</span> Capture Shot #1
+          </button>
+          <div id="previewActions" style="display: none; flex-direction: column; gap: 8px;">
+            <button class="btn-primary" onclick="confirmAndPrintSession()">
+              <span>🖨️</span> Confirm & Print Strip
+            </button>
+            <button class="btn-secondary" onclick="retakeCurrentSession()">
+              <span>🔄</span> Retake Photos
+            </button>
+          </div>
+          <div id="processingNotice" style="display: none; text-align: center; padding: 12px; font-size: 0.85rem; color: var(--accent-sky); font-weight: 600;">
+            <div class="status-dot pulse" style="display: inline-block; margin-right: 6px;"></div>
+            Rendering template & dispatching to print queue...
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 2. COMMAND CENTER VIEW (Admin Multi-Station Dashboard) -->
+  <!-- ========================================================================= -->
+  <main id="view-dashboard" class="view-container">
+    <div style="margin-bottom: 2rem;">
+      <h1 style="font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em;">Platform Command Center</h1>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">Live telemetry across all event stations, hardware health, and audit trail.</p>
+    </div>
+
+    <!-- Metric Cards -->
+    <div class="grid-cols-4">
+      <div class="kpi-box">
+        <div class="kpi-label">Active Stations</div>
+        <div class="kpi-value" style="color: var(--accent-emerald);">2 / 2</div>
+        <div class="kpi-sub">100% Heartbeat pulse active</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Sessions Completed Today</div>
+        <div class="kpi-value" id="kpiSessionCount">149</div>
+        <div class="kpi-sub" style="color: var(--accent-emerald);">+14% from last event</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Dye-Sub Prints Dispatched</div>
+        <div class="kpi-value" style="color: var(--accent-sky);" id="kpiPrintCount">163</div>
+        <div class="kpi-sub">Idempotent queue: 0 failures</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Gallery Token Views</div>
+        <div class="kpi-value" style="color: #a5b4fc;">392</div>
+        <div class="kpi-sub">Avg. download time: 1.2s</div>
+      </div>
+    </div>
+
+    <!-- Main Grid: Stations + Activity -->
+    <div class="grid-main-sidebar">
+      <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Stations Table Card -->
+        <div class="glass-card">
+          <div class="glass-card-header">
+            <span class="glass-card-title">Station Fleet Status</span>
+            <button class="btn-secondary" onclick="refreshFleetStatus()">Refresh</button>
+          </div>
+          <table class="platform-table">
+            <thead>
+              <tr>
+                <th>Station Name</th>
+                <th>Hardware Status</th>
+                <th>Camera Adapter</th>
+                <th>Printer Status</th>
+                <th>Last Heartbeat</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Main Hall - Station Alpha</strong></td>
+                <td><span class="status-pill"><span class="status-dot"></span> ONLINE</span></td>
+                <td>Canon EOS R6m2 (Tethered)</td>
+                <td>DNP DS620 (Ready • 380 prints left)</td>
+                <td><span class="code-tag">Just now</span></td>
+                <td style="text-align: right;"><button class="btn-secondary" onclick="switchView('booth')">Connect</button></td>
+              </tr>
+              <tr>
+                <td><strong>VIP Lounge - Station Beta</strong></td>
+                <td><span class="status-pill"><span class="status-dot"></span> ONLINE</span></td>
+                <td>FaceTime HD / WebRTC</td>
+                <td>Fujifilm ASK-300 (Online)</td>
+                <td><span class="code-tag">4s ago</span></td>
+                <td style="text-align: right;"><button class="btn-secondary" onclick="alert('Station Beta connected')">Connect</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Recent Sessions Table -->
+        <div class="glass-card">
+          <div class="glass-card-header">
+            <span class="glass-card-title">Recent Photobooth Sessions</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Real-time Supabase sync</span>
+          </div>
+          <table class="platform-table" id="sessionsTable">
+            <thead>
+              <tr>
+                <th>Session Code</th>
+                <th>Customer Name</th>
+                <th>Station</th>
+                <th>Status</th>
+                <th>Secure Token</th>
+                <th style="text-align: right;">Reprint</th>
+              </tr>
+            </thead>
+            <tbody id="sessionsTableBody">
+              <!-- Rendered dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Audit Logs -->
+      <div class="glass-card">
+        <div class="glass-card-header">
+          <span class="glass-card-title">Audit Trail Feed</span>
+          <span class="code-tag">RLS SECURED</span>
+        </div>
+        <div id="auditLogFeed" style="display: flex; flex-direction: column; gap: 12px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 3. LOCAL AGENT & HARDWARE CONSOLE VIEW -->
+  <!-- ========================================================================= -->
+  <main id="view-agent" class="view-container">
+    <div style="margin-bottom: 2rem;">
+      <h1 style="font-size: 1.75rem; font-weight: 800;">Local Hardware Agent & Offline Sync Manager</h1>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">Local daemon managing physical camera shutter, OS print subsystem, and SQLite queue.</p>
+    </div>
+
+    <div class="grid-cols-3">
+      <!-- Camera Subsystem -->
+      <div class="glass-card">
+        <div class="glass-card-header">
+          <span class="glass-card-title">Camera Manager</span>
+          <span class="code-tag" id="agentCamStatus">READY</span>
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 1rem;">Select camera interface for Station Alpha:</p>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+            <input type="radio" name="cameraSource" value="webrtc" checked onchange="changeCameraAdapter('webrtc')">
+            <span>Built-in FaceTime HD / USB Webcam</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+            <input type="radio" name="cameraSource" value="dslr" onchange="changeCameraAdapter('dslr')">
+            <span>Canon EOS R6 Mark II (gphoto2 / EDSDK)</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
+            <input type="radio" name="cameraSource" value="phone" onchange="changeCameraAdapter('phone')">
+            <span>iPhone Continuity / RTSP Stream</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Printer Subsystem -->
+      <div class="glass-card">
+        <div class="glass-card-header">
+          <span class="glass-card-title">Printer Spooler</span>
+          <span class="status-pill"><span class="status-dot"></span> READY</span>
+        </div>
+        <div style="font-size: 0.85rem; space-y: 6px;">
+          <div>Device: <strong>DNP DS620 Dye-Sublimation</strong></div>
+          <div style="color: var(--text-secondary); margin-top: 4px;">Media: 4x6 inch gloss (380 sheets remaining)</div>
+          <div style="color: var(--text-secondary); margin-top: 4px;">Print speed: 8.4s / strip</div>
+          <div style="margin-top: 1rem;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Recent Spooled Job:</div>
+            <div id="spoolerStatusText" class="code-tag" style="display: block; margin-top: 4px; padding: 6px;">IDLE - No pending physical jobs</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Offline Sync & SQLite Status -->
+      <div class="glass-card">
+        <div class="glass-card-header">
+          <span class="glass-card-title">Offline Mode & SQLite</span>
+          <label class="switch">
+            <input type="checkbox" id="offlineToggle" onchange="toggleOfflineMode(this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+          Simulate venue network outage. Captures and prints proceed locally via SQLite:
+        </p>
+        <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; margin-bottom: 1rem;">
+          <div>Network Status: <span id="offlineStatusLabel" style="color: var(--accent-emerald); font-weight: 700;">CONNECTED</span></div>
+          <div>SQLite Pending Sessions: <span id="sqlitePendingSessions">0</span></div>
+          <div>SQLite Pending Photos: <span id="sqlitePendingPhotos">0</span></div>
+        </div>
+        <button id="btnTriggerSync" class="btn-primary" onclick="triggerManualSync()" style="font-size: 0.85rem; padding: 10px 16px;">
+          <span>☁️</span> Sync SQLite to Cloud
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 4. TEMPLATE ENGINE STUDIO VIEW -->
+  <!-- ========================================================================= -->
+  <main id="view-template" class="view-container">
+    <div style="margin-bottom: 2rem;">
+      <h1 style="font-size: 1.75rem; font-weight: 800;">Template Engine Studio</h1>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">Dynamic layout compositor (1200x1800 4x6 300DPI) with variable evaluator.</p>
+    </div>
+
+    <div class="grid-main-sidebar">
+      <!-- Live Template Canvas Preview -->
+      <div class="glass-card" style="display: flex; flex-direction: column; align-items: center;">
+        <div class="glass-card-header" style="width: 100%;">
+          <span class="glass-card-title">Live 4x6 Strip Compositor</span>
+          <span class="code-tag">300 DPI • SVG Canvas</span>
+        </div>
+        <div style="width: 360px; height: 540px; background: #090d16; border-radius: 12px; border: 2px solid var(--border-subtle); padding: 16px; display: flex; flex-direction: column; gap: 10px; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.6);">
+          <div style="height: 120px; background: #1e293b; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 0.8rem; font-weight: 700;">PHOTO SLOT #1</div>
+          <div style="height: 120px; background: #1e293b; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 0.8rem; font-weight: 700;">PHOTO SLOT #2</div>
+          <div style="height: 120px; background: #1e293b; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 0.8rem; font-weight: 700;">PHOTO SLOT #3</div>
+          <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <div style="font-weight: 800; font-size: 0.95rem; color: var(--accent-sky);" id="previewEventTitle">Tech Innovation Gala 2026</div>
+              <div style="font-size: 0.7rem; color: var(--text-muted);" id="previewEventDate">Sep 12, 2026 • Session GLA-8842</div>
+            </div>
+            <div style="width: 50px; height: 50px; background: #ffffff; border-radius: 6px; padding: 4px; display: flex; align-items: center; justify-content: center;">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="#000"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm13-2h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-5-5h3v3h-3z"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Variable Inspector -->
+      <div class="glass-card">
+        <div class="glass-card-header">
+          <span class="glass-card-title">Variable Inspector</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.85rem;">
+          <div>
+            <label style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">{{event_name}}</label>
+            <input type="text" id="varEventName" value="Tech Innovation Gala 2026" oninput="updateTemplatePreview()" style="width: 100%; margin-top: 4px; padding: 8px 12px; background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; color: white;">
+          </div>
+          <div>
+            <label style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">{{date}}</label>
+            <input type="text" id="varDate" value="September 12, 2026" oninput="updateTemplatePreview()" style="width: 100%; margin-top: 4px; padding: 8px 12px; background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; color: white;">
+          </div>
+          <div>
+            <label style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">{{session_code}}</label>
+            <input type="text" id="varSessionCode" value="GLA-8842" oninput="updateTemplatePreview()" style="width: 100%; margin-top: 4px; padding: 8px 12px; background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; color: white;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 5. DIGITAL GALLERY VIEW (/gallery/[token]) -->
+  <!-- ========================================================================= -->
+  <main id="view-gallery" class="view-container">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem;">
+      <div>
+        <h1 style="font-size: 1.75rem; font-weight: 800;">Digital Gallery Guest Portal</h1>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">Public secure view rendered per Blueprint v2.0 Section 18.</p>
+      </div>
+
+      <!-- Token Simulator Controls -->
+      <div style="display: flex; align-items: center; gap: 10px; background: var(--bg-surface); padding: 6px 12px; border-radius: 12px; border: 1px solid var(--border-subtle);">
+        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">TEST TOKEN:</span>
+        <button class="btn-secondary" style="font-size: 0.75rem; padding: 4px 10px;" onclick="loadGalleryToken('valid')">Valid (Active)</button>
+        <button class="btn-secondary" style="font-size: 0.75rem; padding: 4px 10px;" onclick="loadGalleryToken('expired')">Expired Token</button>
+      </div>
+    </div>
+
+    <!-- Valid Gallery Content -->
+    <div id="galleryValidContent" style="display: flex; flex-direction: column; gap: 2rem;">
+      <div class="glass-card" style="display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <span class="status-pill" style="margin-bottom: 8px;">Tech Innovation Gala 2026</span>
+          <h2 style="font-size: 1.5rem; font-weight: 800; color: white;">Session GLA-8842 &bull; Jordan & Maya Taylor</h2>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Token: <span class="code-tag">gala-vip-sample-token-8842</span> &bull; 3 High-Resolution Shots</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Available Until</div>
+          <div style="font-size: 1.1rem; font-weight: 700; color: var(--accent-amber);">7 Days Remaining</div>
+        </div>
+      </div>
+
+      <!-- Photos Grid -->
+      <div class="grid-cols-3">
+        <div class="glass-card" style="padding: 0; overflow: hidden;">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600" style="width: 100%; height: 320px; object-fit: cover;" alt="Shot 1">
+          <div style="padding: 1rem; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: 700; font-size: 0.85rem;">Shot #1</span>
+            <button class="btn-secondary" onclick="alert('Downloading High-Resolution Original #1...')">Download</button>
+          </div>
+        </div>
+        <div class="glass-card" style="padding: 0; overflow: hidden;">
+          <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600" style="width: 100%; height: 320px; object-fit: cover;" alt="Shot 2">
+          <div style="padding: 1rem; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: 700; font-size: 0.85rem;">Shot #2</span>
+            <button class="btn-secondary" onclick="alert('Downloading High-Resolution Original #2...')">Download</button>
+          </div>
+        </div>
+        <div class="glass-card" style="padding: 0; overflow: hidden;">
+          <img src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=600" style="width: 100%; height: 320px; object-fit: cover;" alt="Shot 3">
+          <div style="padding: 1rem; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: 700; font-size: 0.85rem;">Shot #3</span>
+            <button class="btn-secondary" onclick="alert('Downloading High-Resolution Original #3...')">Download</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expired Token State -->
+    <div id="galleryExpiredContent" style="display: none; max-width: 500px; margin: 3rem auto; text-align: center;">
+      <div class="glass-card" style="border-color: rgba(244, 63, 94, 0.3);">
+        <div style="width: 60px; height: 60px; border-radius: 50%; background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem auto;">
+          <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <h2 style="font-size: 1.5rem; font-weight: 800; color: white;">Gallery Link Expired</h2>
+        <p style="color: var(--text-secondary); font-size: 0.88rem; margin: 0.75rem 0 1.5rem 0;">
+          Per data retention policy, access to this gallery has expired. Image binaries have been purged or locked.
+        </p>
+        <span class="code-tag" style="color: var(--accent-rose); border-color: rgba(244, 63, 94, 0.3);">TOKEN_EXPIRED</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: SESSION COMPLETED & DIGITAL QR SCAN -->
+  <!-- ========================================================================= -->
+  <div id="completionModal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div style="width: 60px; height: 60px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem auto;">
+        <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h2 style="font-size: 1.5rem; font-weight: 800; color: white;">Photos Printed & Ready!</h2>
+      <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px;">Collect your 4x6 print strip from the dye-sub tray.</p>
+
+      <!-- QR Code Display Box -->
+      <div style="margin: 1.5rem 0; padding: 1.5rem; background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); display: flex; flex-direction: column; align-items: center;">
+        <div style="font-size: 0.75rem; color: var(--accent-sky); font-weight: 700; margin-bottom: 12px; letter-spacing: 0.05em;">SCAN FOR DIGITAL GALLERY</div>
+        <div id="qrCodeContainer" style="background: white; padding: 12px; border-radius: 12px;">
+          <!-- SVG QR Code -->
+          <svg width="180" height="180" viewBox="0 0 24 24" fill="#000"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm13-2h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-5-5h3v3h-3z"/></svg>
+        </div>
+        <div id="modalSessionToken" style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--text-muted); margin-top: 10px;">/gallery/gal_8842_sec_token</div>
+      </div>
+
+      <button class="btn-primary" onclick="closeCompletionModal()">Done / Return to Booth</button>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

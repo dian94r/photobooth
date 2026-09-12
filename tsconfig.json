@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "baseUrl": ".",
+    "paths": {
+      "@photobooth/shared": ["./packages/shared/src"],
+      "@photobooth/validation": ["./packages/validation/src"],
+      "@photobooth/database": ["./packages/database/src"],
+      "@photobooth/template-engine": ["./packages/template-engine/src"],
+      "@photobooth/image-processing": ["./packages/image-processing/src"]
+    }
+  },
+  "exclude": ["node_modules", "dist", ".next"]
+}
