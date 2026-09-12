@@ -25,3 +25,4 @@ server.log
 
 # TypeScript build info
 *.tsbuildinfo
+supabase/.temp/
