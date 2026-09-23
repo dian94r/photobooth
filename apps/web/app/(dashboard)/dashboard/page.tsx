@@ -1,7 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
+import { requireAuth } from '@/lib/supabase/server';
+import { LogoutButton } from '@/components/LogoutButton';
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const { user } = await requireAuth();
+
   return (
     <div className="p-8 space-y-8 bg-slate-950 min-h-screen text-slate-100">
       {/* Top Banner */}
@@ -10,7 +14,17 @@ export default function DashboardPage() {
           <h1 className="text-3xl font-bold text-white tracking-tight">Platform Command Center</h1>
           <p className="text-slate-400 text-sm mt-1">Tenant: Luminary Studio Experience &bull; Active Event: Tech Innovation Gala 2026</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 px-4 py-2 bg-slate-900/80 border border-slate-800 rounded-xl">
+            <div className="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold">
+              {user.email?.charAt(0).toUpperCase()}
+            </div>
+            <div className="text-sm">
+              <div className="text-white font-medium leading-none">{user.user_metadata?.full_name || 'Operator'}</div>
+              <div className="text-slate-400 text-xs mt-1">{user.email}</div>
+            </div>
+          </div>
+          <LogoutButton />
           <Link
             href="/booth/sta-alpha"
             className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-medium text-white shadow-lg shadow-indigo-600/20 transition flex items-center gap-2"

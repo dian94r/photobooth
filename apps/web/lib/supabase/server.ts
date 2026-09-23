@@ -1,67 +1,74 @@
-import { createClient } from '@supabase/supabase-js';
-import { Database } from '@photobooth/database';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { Database } from '@photobooth/database';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.');
-}
-
-/**
- * Server-side Supabase client that respects the user's session (RLS-aware).
- * Use this for API routes that need to act on behalf of the authenticated user.
- */
-export function createServerClient() {
+export function createClient() {
   const cookieStore = cookies();
-  const accessToken = cookieStore.get('sb-access-token')?.value;
-  const refreshToken = cookieStore.get('sb-refresh-token')?.value;
 
-  const client = createClient<Database>(supabaseUrl, supabaseAnonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:54321';
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'anon-key-placeholder';
 
-  if (accessToken && refreshToken) {
-    client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-  }
-
-  return client;
+  return createServerClient<Database>(
+    supabaseUrl,
+    supabaseAnonKey,
+    {
+      cookies: {
+        get(name: string) {
+          return cookieStore.get(name)?.value;
+        },
+        set(name: string, value: string, options: CookieOptions) {
+          try {
+            cookieStore.set({ name, value, ...options });
+          } catch (error) {
+            // The `set` method was called from a Server Component.
+            // This can be ignored if you have middleware refreshing
+            // user sessions.
+          }
+        },
+        remove(name: string, options: CookieOptions) {
+          try {
+            cookieStore.set({ name, value: '', ...options });
+          } catch (error) {
+            // The `remove` method was called from a Server Component.
+            // This can be ignored if you have middleware refreshing
+            // user sessions.
+          }
+        },
+      },
+    }
+  );
 }
 
-/**
- * Privileged server-side Supabase client using service role key.
- * Bypasses RLS — use ONLY for internal server operations (cron jobs, admin tasks).
- * NEVER use this in client components or expose to the browser.
- */
 export function createAdminClient() {
-  if (!serviceRoleKey) {
-    throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set. Required for admin operations.');
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:54321';
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseServiceKey) {
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is not defined. Admin client requires service role key.');
   }
 
-  return createClient<Database>(supabaseUrl, serviceRoleKey, {
+  // Use the standard client for admin tasks to bypass RLS, doesn't need to be SSR client
+  // as it does not rely on user cookies
+  const { createClient: createBaseClient } = require('@supabase/supabase-js');
+  return createBaseClient(supabaseUrl, supabaseServiceKey, {
     auth: {
-      persistSession: false,
       autoRefreshToken: false,
+      persistSession: false,
     },
   });
 }
 
 /**
- * Validates the current user's session from cookies.
- * Returns { user, session } if authenticated, throws if not.
+ * Helper to ensure a user is authenticated in Server Actions or Route Handlers.
+ * Use this to protect API routes.
  */
 export async function requireAuth() {
-  const supabase = createServerClient();
-  const { data: { session }, error } = await supabase.auth.getSession();
+  const supabase = createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
 
-  if (error || !session) {
-    throw new Error('Unauthorized: No valid session found.');
+  if (error || !user) {
+    throw new Error('Unauthorized');
   }
 
-  return { user: session.user, session, supabase };
+  return { supabase, user };
 }
