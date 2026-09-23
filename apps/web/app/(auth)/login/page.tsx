@@ -154,6 +154,15 @@ function LoginContent() {
             {loading ? 'Authenticating...' : 'Sign In to Station'}
           </button>
         </form>
+        
+        <div className="text-center mt-6">
+          <p className="text-sm text-slate-400">
+            Belum punya akun?{' '}
+            <a href="/register" className="font-semibold text-indigo-400 hover:text-indigo-300 transition">
+              Daftar
+            </a>
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -60,7 +60,8 @@ export enum AssetType {
 export enum UserRole {
   PLATFORM_OWNER = 'PLATFORM_OWNER',
   TENANT_ADMIN = 'TENANT_ADMIN',
-  OPERATOR = 'OPERATOR'
+  OPERATOR = 'OPERATOR',
+  USER = 'USER'
 }
 
 export enum RetentionPolicy {

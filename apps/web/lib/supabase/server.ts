@@ -1,4 +1,4 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient as createSSRClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { Database } from '@photobooth/database';
 
@@ -8,7 +8,7 @@ export function createClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:54321';
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'anon-key-placeholder';
 
-  return createServerClient<Database>(
+  return createSSRClient<Database>(
     supabaseUrl,
     supabaseAnonKey,
     {
@@ -39,6 +39,8 @@ export function createClient() {
   );
 }
 
+// Alias for backward compatibility with existing API routes
+export const createServerClient = createClient;
 export function createAdminClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:54321';
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

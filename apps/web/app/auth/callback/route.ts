@@ -47,7 +47,7 @@ export async function GET(request: Request) {
             user_id: user.id,
             email: email,
             full_name: fullName,
-            role: 'OPERATOR' // Default to OPERATOR role
+            role: 'USER' // Default to USER role for self-registration
           });
         }
       }
