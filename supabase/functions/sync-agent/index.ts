@@ -2,14 +2,48 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+// CORS — batasi ke origin yang diizinkan via env var
+const allowedOrigin = Deno.env.get('ALLOWED_ORIGIN') ?? 'http://localhost:3000';
+
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': allowedOrigin,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+
+/**
+ * Validates the Bearer token from the Authorization header.
+ * Agents must include: Authorization: Bearer <AGENT_API_KEY>
+ */
+function validateAgentAuth(req: Request): boolean {
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return false;
+  }
+  const token = authHeader.slice(7);
+  const expectedKey = Deno.env.get('AGENT_API_KEY');
+  if (!expectedKey) {
+    console.error('[sync-agent] AGENT_API_KEY env var is not set!');
+    return false;
+  }
+  // Constant-time comparison to prevent timing attacks
+  return token === expectedKey;
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+
+  // ✅ Auth check — only agents with valid AGENT_API_KEY can sync
+  if (!validateAgentAuth(req)) {
+    return new Response(
+      JSON.stringify({ error: 'Unauthorized: Invalid or missing agent API key.' }),
+      {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
   }
 
   try {

@@ -1,57 +1,110 @@
 import { NextResponse } from 'next/server';
-import { createServerClient } from '@/lib/supabase/server';
-import { isExpired } from '@photobooth/shared';
+import { createClient } from '@supabase/supabase-js';
+import { Database } from '@photobooth/database';
 
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+/**
+ * GET /api/gallery/[token]
+ * Public endpoint — validates a gallery token and returns photos.
+ * Uses anon key with RLS policies to gate access (no auth required from visitor).
+ * Increments access_count on each valid access.
+ */
 export async function GET(
   _req: Request,
   { params }: { params: { token: string } }
 ) {
-  const supabase = createServerClient();
+  const { token } = params;
 
-  // 1. Query token record
-  const { data: tokenRecord, error: tokenError } = await supabase
+  if (!token || token.length < 8) {
+    return NextResponse.json({ error: 'Invalid token format.' }, { status: 400 });
+  }
+
+  // Use anon client — RLS policies on public_tokens and photos handle access control
+  const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+    auth: { persistSession: false },
+  });
+
+  // 1. Validate the token
+  const { data: tokenData, error: tokenError } = await supabase
     .from('public_tokens')
-    .select('*')
-    .eq('token', params.token)
+    .select(`
+      id,
+      session_id,
+      tenant_id,
+      expires_at,
+      is_revoked,
+      access_count,
+      sessions (
+        session_code,
+        customer_name,
+        events ( name )
+      )
+    `)
+    .eq('token', token)
     .single();
 
-  if (tokenError || !tokenRecord) {
-    return NextResponse.json({ error: 'Gallery token not found' }, { status: 404 });
+  if (tokenError || !tokenData) {
+    return NextResponse.json({ error: 'Gallery not found or token is invalid.' }, { status: 404 });
   }
 
-  // 2. Validate active & unexpired (Blueprint section 18)
-  if (tokenRecord.is_revoked || isExpired(tokenRecord.expires_at)) {
-    return NextResponse.json({
-      error: 'Gallery access has expired or was revoked',
-      code: 'TOKEN_EXPIRED'
-    }, { status: 410 });
+  if (tokenData.is_revoked) {
+    return NextResponse.json({ error: 'This gallery link has been revoked.' }, { status: 410 });
   }
 
-  // 3. Increment access count
+  if (new Date(tokenData.expires_at) < new Date()) {
+    return NextResponse.json({ error: 'This gallery link has expired.' }, { status: 410 });
+  }
+
+  // 2. Fetch FINAL photos for this session (RLS policy allows anon access via valid token)
+  const { data: photos, error: photosError } = await supabase
+    .from('photos')
+    .select('id, slot_index, storage_path, file_name, mime_type, width, height')
+    .eq('session_id', tokenData.session_id)
+    .eq('asset_type', 'FINAL')
+    .eq('is_confirmed', true)
+    .order('slot_index', { ascending: true });
+
+  if (photosError) {
+    console.error('[GET /api/gallery] Photos fetch error:', photosError.message);
+    return NextResponse.json({ error: 'Failed to load gallery photos.' }, { status: 500 });
+  }
+
+  // 3. Generate signed URLs for each photo (time-limited, 1 hour)
+  const photosWithUrls = await Promise.all(
+    (photos || []).map(async (photo) => {
+      const { data: signedData } = await supabase.storage
+        .from(process.env.NEXT_PUBLIC_STORAGE_FINAL_BUCKET || 'photobooth-final')
+        .createSignedUrl(photo.storage_path, 3600); // 1 hour expiry
+
+      return {
+        id: photo.id,
+        slot_index: photo.slot_index,
+        url: signedData?.signedUrl || null,
+        file_name: photo.file_name,
+        width: photo.width,
+        height: photo.height,
+      };
+    })
+  );
+
+  // 4. Increment access count (best-effort, don't fail on error)
   await supabase
     .from('public_tokens')
     .update({
-      access_count: tokenRecord.access_count + 1,
-      last_accessed_at: new Date().toISOString()
+      access_count: tokenData.access_count + 1,
+      last_accessed_at: new Date().toISOString(),
     })
-    .eq('id', tokenRecord.id);
+    .eq('id', tokenData.id);
 
-  // 4. Retrieve session & photos
-  const { data: session } = await supabase
-    .from('sessions')
-    .select('*')
-    .eq('id', tokenRecord.session_id)
-    .single();
-
-  const { data: photos } = await supabase
-    .from('photos')
-    .select('*')
-    .eq('session_id', tokenRecord.session_id);
+  const session = tokenData.sessions as any;
 
   return NextResponse.json({
-    valid: true,
-    session,
-    photos: photos || [],
-    expires_at: tokenRecord.expires_at
+    session_code: session?.session_code || 'UNKNOWN',
+    customer_name: session?.customer_name || null,
+    event_name: session?.events?.name || 'Event',
+    expires_at: tokenData.expires_at,
+    photos: photosWithUrls,
   });
 }

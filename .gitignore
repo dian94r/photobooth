@@ -26,3 +26,6 @@ server.log
 # TypeScript build info
 *.tsbuildinfo
 supabase/.temp/
+
+# Prototype (legacy demo files)
+docs/prototype/

@@ -2,54 +2,70 @@
 
 import React, { useEffect, useState } from 'react';
 
-interface GalleryData {
-  session_code: string;
-  customer_name?: string;
-  event_name: string;
-  expires_at: string;
-  photos: { id: string; url: string; slot_index: number }[];
-  isExpired: boolean;
+interface Photo {
+  id: string;
+  slot_index: number;
+  url: string | null;
+  file_name: string;
+  width: number;
+  height: number;
 }
 
+interface GalleryData {
+  session_code: string;
+  customer_name?: string | null;
+  event_name: string;
+  expires_at: string;
+  photos: Photo[];
+}
+
+type GalleryState =
+  | { status: 'loading' }
+  | { status: 'success'; data: GalleryData }
+  | { status: 'error'; message: string }
+  | { status: 'expired'; message: string };
+
 export default function GalleryPage({ params }: { params: { token: string } }) {
-  const [data, setData] = useState<GalleryData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<GalleryState>({ status: 'loading' });
 
   useEffect(() => {
-    // Validate token against mock/api
-    setTimeout(() => {
-      const isDemoExpired = params.token === 'expired-demo-token';
-      const expiresDate = new Date();
-      expiresDate.setDate(expiresDate.getDate() + 7);
+    const fetchGallery = async () => {
+      try {
+        const res = await fetch(`/api/gallery/${params.token}`);
+        const json = await res.json();
 
-      setData({
-        session_code: 'GLA-8842',
-        customer_name: 'Jordan & Maya Taylor',
-        event_name: 'Tech Innovation Gala 2026',
-        expires_at: expiresDate.toISOString(),
-        photos: [
-          { id: '1', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800', slot_index: 0 },
-          { id: '2', url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800', slot_index: 1 },
-          { id: '3', url: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=800', slot_index: 2 }
-        ],
-        isExpired: isDemoExpired
-      });
-      setLoading(false);
-    }, 500);
+        if (res.status === 410) {
+          setState({ status: 'expired', message: json.error });
+          return;
+        }
+
+        if (!res.ok) {
+          setState({ status: 'error', message: json.error || 'Failed to load gallery.' });
+          return;
+        }
+
+        setState({ status: 'success', data: json });
+      } catch {
+        setState({ status: 'error', message: 'Network error. Please try again.' });
+      }
+    };
+
+    fetchGallery();
   }, [params.token]);
 
-  if (loading) {
+  if (state.status === 'loading') {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
-        <div className="animate-pulse flex flex-col items-center gap-2">
-          <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-          <span>Verifying secure gallery token...</span>
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
+          <span className="text-sm font-medium">Verifying secure gallery token...</span>
         </div>
       </div>
     );
   }
 
-  if (!data || data.isExpired) {
+  if (state.status === 'expired' || state.status === 'error') {
+    const isExpired = state.status === 'expired';
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
         <div className="max-w-md w-full text-center space-y-6 bg-slate-900/60 p-8 rounded-3xl border border-rose-500/20 shadow-2xl">
@@ -59,18 +75,26 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
             </svg>
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">Gallery Access Expired</h1>
+            <h1 className="text-2xl font-bold text-white">
+              {isExpired ? 'Gallery Access Expired' : 'Gallery Not Found'}
+            </h1>
             <p className="text-slate-400 text-sm mt-2">
-              Per retention policy, access to this digital gallery has ended or the token has been revoked.
+              {isExpired
+                ? 'Per retention policy, access to this digital gallery has ended or the link has been revoked.'
+                : state.message}
             </p>
           </div>
-          <div className="p-3 bg-slate-800/50 rounded-xl text-xs text-slate-500 font-mono">
+          <div className="p-3 bg-slate-800/50 rounded-xl text-xs text-slate-500 font-mono break-all">
             Token: {params.token}
           </div>
         </div>
       </div>
     );
   }
+
+  const { data } = state;
+  const expiresDate = new Date(data.expires_at);
+  const daysLeft = Math.ceil((expiresDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-12 space-y-10">
@@ -81,47 +105,73 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
             {data.event_name}
           </span>
           <h1 className="text-3xl font-extrabold text-white mt-2">Your Digital Photobooth Gallery</h1>
-          <p className="text-slate-400 text-sm mt-1">Session {data.session_code} &bull; {data.customer_name}</p>
+          <p className="text-slate-400 text-sm mt-1">
+            Session {data.session_code}{data.customer_name ? ` • ${data.customer_name}` : ''}
+          </p>
         </div>
-        <div className="text-right">
-          <div className="text-xs text-slate-400">Available Until:</div>
-          <div className="text-sm font-semibold text-amber-400">{new Date(data.expires_at).toLocaleDateString()}</div>
+        <div className="text-right shrink-0">
+          <div className="text-xs text-slate-400">Available Until</div>
+          <div className="text-sm font-semibold text-amber-400">{expiresDate.toLocaleDateString()}</div>
+          {daysLeft > 0 && (
+            <div className="text-xs text-slate-500 mt-0.5">{daysLeft} day{daysLeft !== 1 ? 's' : ''} remaining</div>
+          )}
         </div>
       </div>
 
       {/* Photos Grid */}
-      <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
-        {data.photos.map((photo, i) => (
-          <div key={photo.id} className="group relative bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-xl">
-            <img src={photo.url} alt={`Photo ${i + 1}`} className="w-full h-80 object-cover group-hover:scale-105 transition duration-300" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition p-4 flex items-end justify-between">
-              <span className="text-xs font-semibold text-white">Shot #{i + 1}</span>
-              <a
-                href={photo.url}
-                target="_blank"
-                rel="noreferrer"
-                className="px-3 py-1.5 bg-white text-slate-900 text-xs font-bold rounded-lg shadow hover:bg-slate-200 transition"
-              >
-                Download
-              </a>
+      {data.photos.length > 0 ? (
+        <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+          {data.photos.map((photo, i) => (
+            <div key={photo.id} className="group relative bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-xl">
+              {photo.url ? (
+                <img
+                  src={photo.url}
+                  alt={`Photo ${i + 1}`}
+                  className="w-full h-80 object-cover group-hover:scale-105 transition duration-300"
+                />
+              ) : (
+                <div className="w-full h-80 bg-slate-800 flex items-center justify-center text-slate-500 text-sm">
+                  Photo unavailable
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition p-4 flex items-end justify-between">
+                <span className="text-xs font-semibold text-white">Shot #{i + 1}</span>
+                {photo.url && (
+                  <a
+                    href={photo.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    download={photo.file_name}
+                    className="px-3 py-1.5 bg-white text-slate-900 text-xs font-bold rounded-lg shadow hover:bg-slate-200 transition"
+                  >
+                    Download
+                  </a>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Strip Composite Download Banner */}
-      <div className="max-w-4xl mx-auto p-8 bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-slate-900 border border-indigo-500/30 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
-        <div>
-          <h2 className="text-xl font-bold text-white">Download High-Res 4x6 Strip</h2>
-          <p className="text-slate-400 text-sm mt-1">Ready for printing or high-quality social sharing (300 DPI composite).</p>
+          ))}
         </div>
-        <button
-          onClick={() => alert('Downloading 4x6 final strip JPEG...')}
-          className="px-6 py-3.5 bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 rounded-xl font-bold text-white shadow-lg shadow-indigo-500/25 transition"
-        >
-          Download Strip (JPEG)
-        </button>
-      </div>
+      ) : (
+        <div className="max-w-4xl mx-auto text-center py-20 text-slate-500">
+          <p>No photos are available in this gallery yet.</p>
+        </div>
+      )}
+
+      {/* Strip Download Banner */}
+      {data.photos.length > 0 && (
+        <div className="max-w-4xl mx-auto p-8 bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-slate-900 border border-indigo-500/30 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
+          <div>
+            <h2 className="text-xl font-bold text-white">Download High-Res 4×6 Strip</h2>
+            <p className="text-slate-400 text-sm mt-1">Ready for printing or social sharing (300 DPI composite).</p>
+          </div>
+          <a
+            href={`/api/gallery/${params.token}/strip`}
+            className="px-6 py-3.5 bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 rounded-xl font-bold text-white shadow-lg shadow-indigo-500/25 transition inline-block"
+          >
+            Download Strip (JPEG)
+          </a>
+        </div>
+      )}
     </div>
   );
 }

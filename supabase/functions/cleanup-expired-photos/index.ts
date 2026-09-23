@@ -2,7 +2,31 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-serve(async (_req) => {
+/**
+ * cleanup-expired-photos
+ * Cron-style edge function — typically triggered by pg_cron or Supabase scheduler.
+ * Protected by a shared secret to prevent unauthorized invocations.
+ */
+serve(async (req) => {
+  // ✅ Auth check — validate cron secret to prevent unauthorized triggers
+  const authHeader = req.headers.get('Authorization');
+  const cronSecret = Deno.env.get('CRON_SECRET');
+
+  if (!cronSecret) {
+    console.error('[cleanup] CRON_SECRET env var is not set!');
+    return new Response(JSON.stringify({ error: 'Server misconfiguration.' }), {
+      headers: { 'Content-Type': 'application/json' },
+      status: 500,
+    });
+  }
+
+  if (!authHeader || authHeader !== `Bearer ${cronSecret}`) {
+    return new Response(JSON.stringify({ error: 'Unauthorized.' }), {
+      headers: { 'Content-Type': 'application/json' },
+      status: 401,
+    });
+  }
+
   try {
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -11,7 +35,7 @@ serve(async (_req) => {
 
     const now = new Date().toISOString();
 
-    // 1. Find all expired tokens
+    // 1. Find all expired, non-revoked tokens
     const { data: expiredTokens, error: tokenErr } = await supabaseClient
       .from('public_tokens')
       .select('id, session_id, tenant_id')
@@ -20,15 +44,20 @@ serve(async (_req) => {
 
     if (tokenErr) throw tokenErr;
 
-    const expiredSessionIds = (expiredTokens || []).map((t) => t.session_id);
+    if (!expiredTokens || expiredTokens.length === 0) {
+      return new Response(JSON.stringify({ success: true, revoked_tokens: 0 }), {
+        headers: { 'Content-Type': 'application/json' },
+        status: 200,
+      });
+    }
+
+    const expiredSessionIds = expiredTokens.map((t) => t.session_id);
 
     // 2. Mark tokens revoked
-    if (expiredTokens && expiredTokens.length > 0) {
-      await supabaseClient
-        .from('public_tokens')
-        .update({ is_revoked: true })
-        .in('id', expiredTokens.map((t) => t.id));
-    }
+    await supabaseClient
+      .from('public_tokens')
+      .update({ is_revoked: true })
+      .in('id', expiredTokens.map((t) => t.id));
 
     // 3. Log audit trail
     if (expiredSessionIds.length > 0) {
@@ -45,7 +74,7 @@ serve(async (_req) => {
 
     return new Response(JSON.stringify({
       success: true,
-      revoked_tokens: expiredTokens?.length || 0
+      revoked_tokens: expiredTokens.length
     }), {
       headers: { 'Content-Type': 'application/json' },
       status: 200,
