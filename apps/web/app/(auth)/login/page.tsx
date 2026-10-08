@@ -76,21 +76,21 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 text-slate-100">
-      <div className="max-w-md w-full space-y-8 bg-slate-900/80 p-8 rounded-2xl border border-slate-800 shadow-2xl backdrop-blur-xl">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 text-foreground">
+      <div className="max-w-md w-full space-y-8 bg-surface/80 p-8 rounded-2xl border border-border shadow-2xl backdrop-blur-xl">
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white transition"
+          className="inline-flex items-center gap-2 text-sm font-medium text-foreground hover:text-primary transition"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali
         </button>
 
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 to-sky-400 mb-4 shadow-lg shadow-indigo-500/20">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-primary to-primary mb-4 shadow-lg shadow-primary/20">
             <svg
-              className="w-8 h-8 text-white"
+              className="w-8 h-8 text-foreground"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -109,10 +109,10 @@ function LoginContent() {
               />
             </svg>
           </div>
-          <h2 className="text-3xl font-extrabold tracking-tight text-white">
+          <h2 className="text-3xl font-extrabold tracking-tight text-foreground">
             Photobooth Cloud
           </h2>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-foreground-secondary">
             Enterprise Multi-Tenant Photobooth Management
           </p>
         </div>
@@ -127,7 +127,7 @@ function LoginContent() {
           <button
             onClick={handleGoogleLogin}
             disabled={oauthLoading || loading}
-            className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-white hover:bg-gray-50 text-slate-900 font-semibold rounded-xl shadow-sm transition disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-surface hover:bg-background text-foreground font-semibold rounded-xl shadow-sm transition disabled:opacity-50"
           >
             {oauthLoading ? (
               "Redirecting to Google..."
@@ -159,10 +159,10 @@ function LoginContent() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-700"></div>
+              <div className="w-full border-t border-border"></div>
             </div>
             <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-slate-900/80 text-slate-500">
+              <span className="px-2 bg-surface/80 text-foreground-muted">
                 Or continue with email
               </span>
             </div>
@@ -174,7 +174,7 @@ function LoginContent() {
             <div>
               <label
                 htmlFor="email"
-                className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2"
+                className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-2"
               >
                 Email Address
               </label>
@@ -186,13 +186,13 @@ function LoginContent() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="operator@luminarystudio.io"
-                className="w-full px-4 py-3 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                className="w-full px-4 py-3 bg-accent/80 border border-border rounded-xl text-foreground placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
               />
             </div>
             <div>
               <label
                 htmlFor="password"
-                className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2"
+                className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-2"
               >
                 Password
               </label>
@@ -205,7 +205,7 @@ function LoginContent() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-4 py-3 pr-11 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                  className="w-full px-4 py-3 pr-11 bg-accent/80 border border-border rounded-xl text-foreground placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
                 />
                 <button
                   type="button"
@@ -213,7 +213,7 @@ function LoginContent() {
                     showPassword ? "Sembunyikan password" : "Tampilkan password"
                   }
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-white"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-foreground-secondary hover:text-primary"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -229,18 +229,18 @@ function LoginContent() {
             id="btn-login-submit"
             type="submit"
             disabled={loading || oauthLoading}
-            className="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 font-semibold rounded-xl text-white shadow-lg shadow-indigo-500/25 transition transform active:scale-98 disabled:opacity-50"
+            className="w-full py-3.5 px-4 bg-gradient-to-r from-primary to-accent hover:from-primary hover:to-primary font-semibold rounded-xl text-foreground shadow-lg shadow-primary/25 transition transform active:scale-98 disabled:opacity-50"
           >
             {loading ? "Authenticating..." : "Sign In to Station"}
           </button>
         </form>
 
         <div className="text-center mt-6">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-foreground-secondary">
             Belum punya akun?{" "}
             <a
               href="/register"
-              className="font-semibold text-indigo-400 hover:text-indigo-300 transition"
+              className="font-semibold text-primary hover:text-primary transition"
             >
               Daftar
             </a>
@@ -255,7 +255,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
+        <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
           Loading...
         </div>
       }

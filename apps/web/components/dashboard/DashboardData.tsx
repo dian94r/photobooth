@@ -79,7 +79,7 @@ function statusClass(status: string) {
     case "BUSY":
     case "PRINTED":
     case "COMPLETED":
-      return "border-emerald-500/20 bg-emerald-500/10 text-emerald-400";
+      return "border-success/20 bg-success/10 text-success";
     case "OFFLINE":
     case "ERROR":
     case "FAILED":
@@ -127,13 +127,13 @@ function sessionGrowth(today: number, yesterday: number) {
 }
 
 function DeviceSummary({ device }: { device: DashboardDevice | null }) {
-  if (!device) return <span className="text-slate-500">Belum terhubung</span>;
+  if (!device) return <span className="text-foreground-muted">Belum terhubung</span>;
 
   return (
     <span>
       {device.name}
       {device.model ? ` · ${device.model}` : ""}
-      <span className="text-slate-500"> · {device.status}</span>
+      <span className="text-foreground-muted"> · {device.status}</span>
     </span>
   );
 }
@@ -188,11 +188,11 @@ export function DashboardData() {
           {Array.from({ length: 4 }, (_, index) => (
             <div
               key={index}
-              className="h-32 animate-pulse rounded-2xl border border-slate-800/80 bg-slate-900/60"
+              className="h-32 animate-pulse rounded-2xl border border-border/80 bg-surface/60"
             />
           ))}
         </div>
-        <p className="text-sm text-slate-400">Memuat data dashboard...</p>
+        <p className="text-sm text-foreground-secondary">Memuat data dashboard...</p>
       </div>
     );
   }
@@ -204,7 +204,7 @@ export function DashboardData() {
         role="alert"
       >
         <div>
-          <h2 className="font-semibold text-white">
+          <h2 className="font-semibold text-foreground">
             Unable to load dashboard data
           </h2>
           <p className="mt-1 text-sm text-rose-200/80">
@@ -214,7 +214,7 @@ export function DashboardData() {
         <button
           type="button"
           onClick={() => setRetryKey((key) => key + 1)}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-accent px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-accent"
         >
           <RefreshCw className="h-4 w-4" />
           Coba lagi
@@ -227,59 +227,59 @@ export function DashboardData() {
 
   return (
     <div className="space-y-8">
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-foreground-secondary">
         Tenant: {data.tenantName || "Tidak tersedia"}
-        <span className="mx-2 text-slate-600">•</span>
+        <span className="mx-2 text-foreground-muted">•</span>
         Event aktif: {data.activeEventName || "Tidak ada event aktif"}
       </p>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-6">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <div className="rounded-2xl border border-border/80 bg-surface/60 p-6">
+          <div className="text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
             Active Stations
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-emerald-400">
+          <div className="mt-2 text-3xl font-extrabold text-success">
             {metrics.activeStations} / {metrics.totalStations}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-foreground-muted">
             {metrics.currentHeartbeats}/{metrics.totalStations} heartbeat
             diterima dalam {metrics.heartbeatWindowSeconds} detik
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-6">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <div className="rounded-2xl border border-border/80 bg-surface/60 p-6">
+          <div className="text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
             Sessions Today
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-white">
+          <div className="mt-2 text-3xl font-extrabold text-foreground">
             {metrics.sessionsToday}
           </div>
-          <div className="mt-1 text-xs text-emerald-400">
+          <div className="mt-1 text-xs text-success">
             {sessionGrowth(metrics.sessionsToday, metrics.sessionsYesterday)}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-6">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <div className="rounded-2xl border border-border/80 bg-surface/60 p-6">
+          <div className="text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
             Physical Prints
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-sky-400">
+          <div className="mt-2 text-3xl font-extrabold text-primary">
             {metrics.physicalPrints}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-foreground-muted">
             {metrics.reprints} reprints recorded
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-6">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <div className="rounded-2xl border border-border/80 bg-surface/60 p-6">
+          <div className="text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
             Gallery Downloads
           </div>
           <div className="mt-2 text-3xl font-extrabold text-violet-400">
             {metrics.galleryDownloads}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-foreground-muted">
             Token conversion:{" "}
             {metrics.tokenConversion === null
               ? "Belum ada token"
@@ -290,12 +290,12 @@ export function DashboardData() {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <section className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-6">
-            <h2 className="mb-4 text-lg font-bold text-white">
+          <section className="rounded-2xl border border-border/80 bg-surface/60 p-6">
+            <h2 className="mb-4 text-lg font-bold text-foreground">
               Station Fleet Status
             </h2>
             {data.stations.length > 0 ? (
-              <div className="divide-y divide-slate-800/80">
+              <div className="divide-y divide-divider/80">
                 {data.stations.map((station) => (
                   <div
                     key={station.id}
@@ -303,19 +303,19 @@ export function DashboardData() {
                   >
                     <div className="flex min-w-0 items-start gap-4">
                       <div
-                        className={`mt-1.5 h-3 w-3 shrink-0 rounded-full ${station.heartbeatCurrent ? "bg-emerald-400 shadow-sm shadow-emerald-400/50" : "bg-slate-600"}`}
+                        className={`mt-1.5 h-3 w-3 shrink-0 rounded-full ${station.heartbeatCurrent ? "bg-success shadow-sm shadow-success/50" : "bg-foreground-muted"}`}
                       />
                       <div className="min-w-0">
-                        <div className="font-semibold text-white">
+                        <div className="font-semibold text-foreground">
                           {station.name}
                         </div>
-                        <div className="mt-1 break-words text-xs text-slate-400">
+                        <div className="mt-1 break-words text-xs text-foreground-secondary">
                           Camera: <DeviceSummary device={station.camera} />
                         </div>
-                        <div className="break-words text-xs text-slate-400">
+                        <div className="break-words text-xs text-foreground-secondary">
                           Printer: <DeviceSummary device={station.printer} />
                         </div>
-                        <div className="mt-1 text-xs text-slate-500">
+                        <div className="mt-1 text-xs text-foreground-muted">
                           Agent {station.agentVersion || "—"} · Last heartbeat:{" "}
                           {station.lastSeenAt
                             ? relativeTime(station.lastSeenAt)
@@ -331,7 +331,7 @@ export function DashboardData() {
                       </span>
                       <Link
                         href={`/booth/${encodeURIComponent(station.id)}`}
-                        className="text-xs text-indigo-400 hover:underline"
+                        className="text-xs text-primary hover:underline"
                       >
                         Open Station
                       </Link>
@@ -340,20 +340,20 @@ export function DashboardData() {
                 ))}
               </div>
             ) : (
-              <p className="py-8 text-center text-sm text-slate-500">
+              <p className="py-8 text-center text-sm text-foreground-muted">
                 No stations configured.
               </p>
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-6">
+          <section className="rounded-2xl border border-border/80 bg-surface/60 p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-foreground">
                 Recent Photobooth Sessions
               </h2>
               <Link
                 href="/sessions"
-                className="text-xs text-indigo-400 hover:underline"
+                className="text-xs text-primary hover:underline"
               >
                 View All &rarr;
               </Link>
@@ -362,7 +362,7 @@ export function DashboardData() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <tr className="border-b border-border text-xs uppercase text-foreground-secondary">
                       <th className="pb-3 pr-4">Session Code</th>
                       <th className="pb-3 pr-4">Customer</th>
                       <th className="pb-3 pr-4">Station</th>
@@ -371,10 +371,10 @@ export function DashboardData() {
                       <th className="pb-3 text-right">Created</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                  <tbody className="divide-y divide-divider/60 text-foreground">
                     {data.recentSessions.map((session) => (
                       <tr key={session.id}>
-                        <td className="py-3.5 pr-4 font-mono text-white">
+                        <td className="py-3.5 pr-4 font-mono text-foreground">
                           {session.code}
                         </td>
                         <td className="py-3.5 pr-4">
@@ -390,14 +390,14 @@ export function DashboardData() {
                             {session.status}
                           </span>
                         </td>
-                        <td className="py-3.5 pr-4 text-xs text-slate-400">
+                        <td className="py-3.5 pr-4 text-xs text-foreground-secondary">
                           {session.galleryOpened
                             ? "Opened"
                             : session.galleryTokenIssued
                               ? "Issued"
                               : "No token"}
                         </td>
-                        <td className="py-3.5 text-right text-xs text-slate-500">
+                        <td className="py-3.5 text-right text-xs text-foreground-muted">
                           {relativeTime(session.createdAt)}
                         </td>
                       </tr>
@@ -406,7 +406,7 @@ export function DashboardData() {
                 </table>
               </div>
             ) : (
-              <p className="py-8 text-center text-sm text-slate-500">
+              <p className="py-8 text-center text-sm text-foreground-muted">
                 No recent sessions.
               </p>
             )}
@@ -416,8 +416,8 @@ export function DashboardData() {
         <div className="space-y-6">
           <PrinterSettingsCard />
 
-          <section className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-6">
-            <h2 className="mb-4 text-lg font-bold text-white">
+          <section className="rounded-2xl border border-border/80 bg-surface/60 p-6">
+            <h2 className="mb-4 text-lg font-bold text-foreground">
               Print Spooler Monitor
             </h2>
             {data.printJobs.length > 0 ? (
@@ -425,25 +425,25 @@ export function DashboardData() {
                 {data.printJobs.map((job) => (
                   <div
                     key={job.id}
-                    className="rounded-xl border border-slate-700/60 bg-slate-800/50 p-3"
+                    className="rounded-xl border border-border/60 bg-accent/50 p-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div
-                          className="truncate font-mono text-xs text-slate-400"
+                          className="truncate font-mono text-xs text-foreground-secondary"
                           title={job.id}
                         >
                           Job #{job.id.slice(0, 8)} · {job.copies}{" "}
                           {job.copies === 1 ? "copy" : "copies"}
                         </div>
-                        <div className="mt-1 text-sm font-semibold text-white">
+                        <div className="mt-1 text-sm font-semibold text-foreground">
                           Session {job.sessionCode || job.id.slice(0, 8)}
                         </div>
-                        <div className="mt-1 text-xs text-slate-400">
+                        <div className="mt-1 text-xs text-foreground-secondary">
                           {job.stationName || "Station unavailable"} ·{" "}
                           {job.printerName || job.printerId}
                         </div>
-                        <div className="mt-1 text-xs text-slate-500">
+                        <div className="mt-1 text-xs text-foreground-muted">
                           Updated {relativeTime(job.updatedAt)}
                         </div>
                       </div>
@@ -462,27 +462,27 @@ export function DashboardData() {
                 ))}
               </div>
             ) : (
-              <p className="py-6 text-center text-sm text-slate-500">
+              <p className="py-6 text-center text-sm text-foreground-muted">
                 No recent print jobs.
               </p>
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-6">
-            <h2 className="mb-4 text-lg font-bold text-white">
+          <section className="rounded-2xl border border-border/80 bg-surface/60 p-6">
+            <h2 className="mb-4 text-lg font-bold text-foreground">
               Security & Audit Feed
             </h2>
             {data.auditEvents.length > 0 ? (
-              <div className="space-y-3 font-mono text-xs text-slate-400">
+              <div className="space-y-3 font-mono text-xs text-foreground-secondary">
                 {data.auditEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="border-l-2 border-indigo-500 pl-3"
+                    className="border-l-2 border-primary pl-3"
                   >
-                    <div className="break-words text-slate-300">
+                    <div className="break-words text-foreground">
                       {event.action}
                     </div>
-                    <div className="mt-1 break-words text-slate-500">
+                    <div className="mt-1 break-words text-foreground-muted">
                       {event.actorEmail || event.entityType} ·{" "}
                       {event.entityId.slice(0, 8)} ·{" "}
                       {relativeTime(event.createdAt)}
@@ -491,7 +491,7 @@ export function DashboardData() {
                 ))}
               </div>
             ) : (
-              <p className="py-6 text-center text-sm text-slate-500">
+              <p className="py-6 text-center text-sm text-foreground-muted">
                 No recent security events.
               </p>
             )}

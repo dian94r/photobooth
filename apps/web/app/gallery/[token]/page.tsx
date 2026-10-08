@@ -61,9 +61,9 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
 
   if (state.status === "loading") {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
+      <div className="min-h-screen bg-background flex items-center justify-center text-foreground-secondary">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
+          <div className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
           <span className="text-sm font-medium">
             Verifying secure gallery token...
           </span>
@@ -75,8 +75,8 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
   if (state.status === "expired" || state.status === "error") {
     const isExpired = state.status === "expired";
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-        <div className="max-w-md w-full text-center space-y-6 bg-slate-900/60 p-8 rounded-3xl border border-rose-500/20 shadow-2xl">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">
+        <div className="max-w-md w-full text-center space-y-6 bg-surface/60 p-8 rounded-3xl border border-rose-500/20 shadow-2xl">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center">
             <svg
               className="w-8 h-8"
@@ -93,16 +93,16 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
             </svg>
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-foreground">
               {isExpired ? "Gallery Access Expired" : "Gallery Not Found"}
             </h1>
-            <p className="text-slate-400 text-sm mt-2">
+            <p className="text-foreground-secondary text-sm mt-2">
               {isExpired
                 ? "Per retention policy, access to this digital gallery has ended or the link has been revoked."
                 : state.message}
             </p>
           </div>
-          <div className="p-3 bg-slate-800/50 rounded-xl text-xs text-slate-500 font-mono break-all">
+          <div className="p-3 bg-accent/50 rounded-xl text-xs text-foreground-muted font-mono break-all">
             Token: {params.token}
           </div>
         </div>
@@ -117,28 +117,28 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
   );
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-12 space-y-10">
+    <div className="min-h-screen bg-background text-foreground p-6 md:p-12 space-y-10">
       {/* Header */}
-      <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800 pb-8">
+      <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-border pb-8">
         <div>
-          <span className="px-3 py-1 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold rounded-full">
+          <span className="px-3 py-1 bg-primary/10 text-primary border border-primary/20 text-xs font-semibold rounded-full">
             {data.event_name}
           </span>
-          <h1 className="text-3xl font-extrabold text-white mt-2">
+          <h1 className="text-3xl font-extrabold text-foreground mt-2">
             Your Digital Photobooth Gallery
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="text-foreground-secondary text-sm mt-1">
             Session {data.session_code}
             {data.customer_name ? ` • ${data.customer_name}` : ""}
           </p>
         </div>
         <div className="text-right shrink-0">
-          <div className="text-xs text-slate-400">Available Until</div>
+          <div className="text-xs text-foreground-secondary">Available Until</div>
           <div className="text-sm font-semibold text-amber-400">
             {expiresDate.toLocaleDateString()}
           </div>
           {daysLeft > 0 && (
-            <div className="text-xs text-slate-500 mt-0.5">
+            <div className="text-xs text-foreground-muted mt-0.5">
               {daysLeft} day{daysLeft !== 1 ? "s" : ""} remaining
             </div>
           )}
@@ -151,7 +151,7 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
           {data.photos.map((photo, i) => (
             <div
               key={photo.id}
-              className="group relative bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-xl"
+              className="group relative bg-surface rounded-2xl overflow-hidden border border-border shadow-xl"
             >
               {photo.url ? (
                 <img
@@ -160,19 +160,19 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
                   className="w-full h-80 object-cover group-hover:scale-105 transition duration-300"
                 />
               ) : (
-                <div className="w-full h-80 bg-slate-800 flex items-center justify-center text-slate-500 text-sm">
+                <div className="w-full h-80 bg-accent flex items-center justify-center text-foreground-muted text-sm">
                   Photo unavailable
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition p-4 flex items-end justify-between">
-                <span className="text-xs font-semibold text-white">
+                <span className="text-xs font-semibold text-foreground">
                   Shot #{i + 1}
                 </span>
                 {photo.url && (
                   <a
                     href={`/api/gallery/${encodeURIComponent(params.token)}/download/${encodeURIComponent(photo.id)}`}
                     download={photo.file_name}
-                    className="px-3 py-1.5 bg-white text-slate-900 text-xs font-bold rounded-lg shadow hover:bg-slate-200 transition"
+                    className="px-3 py-1.5 bg-surface text-foreground text-xs font-bold rounded-lg shadow hover:bg-accent transition"
                   >
                     Download
                   </a>
@@ -182,25 +182,25 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
           ))}
         </div>
       ) : (
-        <div className="max-w-4xl mx-auto text-center py-20 text-slate-500">
+        <div className="max-w-4xl mx-auto text-center py-20 text-foreground-muted">
           <p>No photos are available in this gallery yet.</p>
         </div>
       )}
 
       {/* Strip Download Banner */}
       {data.photos.length > 0 && (
-        <div className="max-w-4xl mx-auto p-8 bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-slate-900 border border-indigo-500/30 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
+        <div className="max-w-4xl mx-auto p-8 bg-gradient-to-r from-background/40 via-background/30 to-surface border border-primary/30 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
           <div>
-            <h2 className="text-xl font-bold text-white">
+            <h2 className="text-xl font-bold text-foreground">
               Download High-Res 4×6 Strip
             </h2>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-foreground-secondary text-sm mt-1">
               Ready for printing or social sharing (300 DPI composite).
             </p>
           </div>
           <a
             href={`/api/gallery/${params.token}/strip`}
-            className="px-6 py-3.5 bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 rounded-xl font-bold text-white shadow-lg shadow-indigo-500/25 transition inline-block"
+            className="px-6 py-3.5 bg-gradient-to-r from-primary to-accent hover:from-primary hover:to-primary rounded-xl font-bold text-foreground shadow-lg shadow-primary/25 transition inline-block"
           >
             Download Strip (JPEG)
           </a>

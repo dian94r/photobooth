@@ -35,7 +35,7 @@ export default async function LandingPage() {
   const isLoggedIn = !!user;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-background text-foreground">
       <Navbar isLoggedIn={isLoggedIn} />
       <main>
         <HeroSection />

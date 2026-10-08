@@ -13,18 +13,18 @@ const FOOTER_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="bg-slate-950 border-t border-slate-800/80">
+    <footer className="bg-background border-t border-border/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-8">
           {/* Brand */}
           <div className="space-y-3">
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center">
-                <Camera className="w-4 h-4 text-white" strokeWidth={2} />
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                <Camera className="w-4 h-4 text-foreground" strokeWidth={2} />
               </div>
-              <span className="font-bold text-white tracking-tight">PhotoBooth</span>
+              <span className="font-bold text-foreground tracking-tight">PhotoBooth</span>
             </Link>
-            <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+            <p className="text-xs text-foreground-muted max-w-xs leading-relaxed">
               Platform manajemen photobooth all-in-one untuk bisnis dan event organizer.
             </p>
           </div>
@@ -35,7 +35,7 @@ export function Footer() {
               <Link
                 key={link.label}
                 href={link.href}
-                className="text-sm text-slate-500 hover:text-slate-300 transition-colors"
+                className="text-sm text-foreground-muted hover:text-foreground transition-colors"
               >
                 {link.label}
               </Link>
@@ -43,15 +43,15 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-600">
+        <div className="mt-10 pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-xs text-foreground-muted">
             © 2026 PhotoBooth. All rights reserved.
           </p>
           <div className="flex gap-5">
-            <Link href="/privacy" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">
+            <Link href="/privacy" className="text-xs text-foreground-muted hover:text-foreground-secondary transition-colors">
               Privacy Policy
             </Link>
-            <Link href="/terms" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">
+            <Link href="/terms" className="text-xs text-foreground-muted hover:text-foreground-secondary transition-colors">
               Terms of Service
             </Link>
           </div>

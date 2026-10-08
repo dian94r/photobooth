@@ -17,7 +17,7 @@ export function LogoutButton() {
   return (
     <button
       onClick={handleLogout}
-      className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition-colors border border-slate-700"
+      className="px-4 py-2 text-sm font-medium text-foreground hover:text-primary bg-accent hover:bg-accent rounded-xl transition-colors border border-border"
     >
       Sign Out
     </button>

@@ -85,11 +85,11 @@ export default function RegisterPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 text-slate-100">
-        <div className="max-w-md w-full space-y-8 bg-slate-900/80 p-8 rounded-2xl border border-emerald-500/20 shadow-2xl backdrop-blur-xl text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 mb-4">
+      <div className="min-h-screen flex items-center justify-center bg-background px-4 text-foreground">
+        <div className="max-w-md w-full space-y-8 bg-surface/80 p-8 rounded-2xl border border-success/20 shadow-2xl backdrop-blur-xl text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success/20 mb-4">
             <svg
-              className="w-8 h-8 text-emerald-400"
+              className="w-8 h-8 text-success"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -102,19 +102,19 @@ export default function RegisterPage() {
               />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-white">
+          <h2 className="text-2xl font-bold text-foreground">
             Registrasi Berhasil!
           </h2>
-          <p className="text-slate-400 text-sm leading-relaxed">
+          <p className="text-foreground-secondary text-sm leading-relaxed">
             Kami telah mengirimkan email verifikasi ke{" "}
-            <strong className="text-white">{email}</strong>. Silakan periksa
+            <strong className="text-foreground">{email}</strong>. Silakan periksa
             kotak masuk (atau spam) Anda dan klik link verifikasi untuk
             melanjutkan.
           </p>
           <div className="mt-8">
             <Link
               href="/login"
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl font-medium text-white transition"
+              className="px-4 py-2 bg-accent hover:bg-accent rounded-xl font-medium text-foreground transition"
             >
               Kembali ke Login
             </Link>
@@ -125,22 +125,22 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 text-slate-100 py-12">
-      <div className="max-w-md w-full space-y-8 bg-slate-900/80 p-8 rounded-2xl border border-slate-800 shadow-2xl backdrop-blur-xl">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 text-foreground py-12">
+      <div className="max-w-md w-full space-y-8 bg-surface/80 p-8 rounded-2xl border border-border shadow-2xl backdrop-blur-xl">
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white transition"
+          className="inline-flex items-center gap-2 text-sm font-medium text-foreground hover:text-primary transition"
         >
           <ArrowLeft className="w-4 h-4" />
           Kembali
         </button>
 
         <div className="text-center">
-          <h2 className="text-3xl font-extrabold tracking-tight text-white">
+          <h2 className="text-3xl font-extrabold tracking-tight text-foreground">
             Create your account
           </h2>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-foreground-secondary">
             Join Photobooth Cloud today
           </p>
         </div>
@@ -156,7 +156,7 @@ export default function RegisterPage() {
             <div>
               <label
                 htmlFor="fullName"
-                className="block text-sm font-medium text-slate-300 mb-1"
+                className="block text-sm font-medium text-foreground mb-1"
               >
                 Nama Lengkap
               </label>
@@ -167,14 +167,14 @@ export default function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="John Doe"
-                className="w-full px-4 py-3 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                className="w-full px-4 py-3 bg-accent/80 border border-border rounded-xl text-foreground placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
               />
             </div>
 
             <div>
               <label
                 htmlFor="email"
-                className="block text-sm font-medium text-slate-300 mb-1"
+                className="block text-sm font-medium text-foreground mb-1"
               >
                 Email Address
               </label>
@@ -185,14 +185,14 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-4 py-3 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                className="w-full px-4 py-3 bg-accent/80 border border-border rounded-xl text-foreground placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
               />
             </div>
 
             <div>
               <label
                 htmlFor="password"
-                className="block text-sm font-medium text-slate-300 mb-1"
+                className="block text-sm font-medium text-foreground mb-1"
               >
                 Password
               </label>
@@ -205,7 +205,7 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimal 8 karakter"
-                  className="w-full px-4 py-3 pr-11 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                  className="w-full px-4 py-3 pr-11 bg-accent/80 border border-border rounded-xl text-foreground placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
                 />
                 <button
                   type="button"
@@ -213,7 +213,7 @@ export default function RegisterPage() {
                     showPassword ? "Sembunyikan password" : "Tampilkan password"
                   }
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-white"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-foreground-secondary hover:text-primary"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -227,7 +227,7 @@ export default function RegisterPage() {
             <div>
               <label
                 htmlFor="confirmPassword"
-                className="block text-sm font-medium text-slate-300 mb-1"
+                className="block text-sm font-medium text-foreground mb-1"
               >
                 Konfirmasi Password
               </label>
@@ -240,7 +240,7 @@ export default function RegisterPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ulangi password"
-                  className="w-full px-4 py-3 pr-11 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                  className="w-full px-4 py-3 pr-11 bg-accent/80 border border-border rounded-xl text-foreground placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition"
                 />
                 <button
                   type="button"
@@ -250,7 +250,7 @@ export default function RegisterPage() {
                       : "Tampilkan konfirmasi password"
                   }
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-white"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-foreground-secondary hover:text-primary"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -266,18 +266,18 @@ export default function RegisterPage() {
             id="btn-register-submit"
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 font-semibold rounded-xl text-white shadow-lg shadow-indigo-500/25 transition transform active:scale-98 disabled:opacity-50"
+            className="w-full py-3.5 px-4 bg-gradient-to-r from-primary to-accent hover:from-primary hover:to-primary font-semibold rounded-xl text-foreground shadow-lg shadow-primary/25 transition transform active:scale-98 disabled:opacity-50"
           >
             {loading ? "Mendaftar..." : "Daftar Sekarang"}
           </button>
         </form>
 
         <div className="text-center mt-6">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-foreground-secondary">
             Sudah punya akun?{" "}
             <Link
               href="/login"
-              className="font-semibold text-indigo-400 hover:text-indigo-300 transition"
+              className="font-semibold text-primary hover:text-primary transition"
             >
               Login
             </Link>

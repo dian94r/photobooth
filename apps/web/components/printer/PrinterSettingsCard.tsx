@@ -40,24 +40,24 @@ export function PrinterSettingsCard() {
   };
 
   return (
-    <div className="p-6 bg-slate-900/60 border border-slate-800/80 rounded-2xl shadow-xl space-y-6">
+    <div className="p-6 bg-surface/60 border border-border/80 rounded-2xl shadow-xl space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800/80">
+      <div className="flex items-center justify-between pb-4 border-b border-border/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
             <Printer className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white tracking-tight">Local Printer (QZ Tray)</h2>
-            <p className="text-xs text-slate-400">Integrasi printer photobooth lokal melalui QZ Tray bridge</p>
+            <h2 className="text-lg font-bold text-foreground tracking-tight">Local Printer (QZ Tray)</h2>
+            <p className="text-xs text-foreground-secondary">Integrasi printer photobooth lokal melalui QZ Tray bridge</p>
           </div>
         </div>
 
         {/* Status Badge */}
         <div className="flex items-center gap-2">
           {isConnected ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/20">
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
               Connected
             </span>
           ) : isConnecting ? (
@@ -66,8 +66,8 @@ export function PrinterSettingsCard() {
               Connecting...
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
-              <span className="w-2 h-2 rounded-full bg-slate-500" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent text-foreground-secondary border border-border">
+              <span className="w-2 h-2 rounded-full bg-foreground-muted" />
               Disconnected
             </span>
           )}
@@ -90,7 +90,7 @@ export function PrinterSettingsCard() {
       {/* Main Settings Form */}
       <div className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+          <label className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-2">
             Pilih Printer Aktif
           </label>
           <div className="flex gap-2">
@@ -98,7 +98,7 @@ export function PrinterSettingsCard() {
               value={selectedPrinter || ''}
               onChange={(e) => selectPrinter(e.target.value)}
               disabled={!isConnected || printers.length === 0}
-              className="flex-1 px-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-2.5 bg-accent/80 border border-border rounded-xl text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {printers.length === 0 ? (
                 <option value="">{isConnected ? 'Tidak ada printer terdeteksi' : 'Hubungkan QZ Tray terlebih dahulu'}</option>
@@ -115,7 +115,7 @@ export function PrinterSettingsCard() {
               onClick={refreshPrinters}
               disabled={isConnecting}
               title="Refresh daftar printer"
-              className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl border border-slate-700 transition flex items-center justify-center disabled:opacity-50"
+              className="px-3.5 py-2.5 bg-accent hover:bg-accent text-foreground hover:text-primary rounded-xl border border-border transition flex items-center justify-center disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${isConnecting ? 'animate-spin' : ''}`} />
             </button>
@@ -124,9 +124,9 @@ export function PrinterSettingsCard() {
 
         {/* Selected info */}
         {selectedPrinter && (
-          <div className="text-xs text-slate-400 flex items-center justify-between px-1">
-            <span>Printer Terpilih: <strong className="text-white">{selectedPrinter}</strong></span>
-            <span className="text-emerald-400 text-[11px]">Siap digunakan untuk cetak photobooth</span>
+          <div className="text-xs text-foreground-secondary flex items-center justify-between px-1">
+            <span>Printer Terpilih: <strong className="text-foreground">{selectedPrinter}</strong></span>
+            <span className="text-success text-[11px]">Siap digunakan untuk cetak photobooth</span>
           </div>
         )}
       </div>
@@ -136,7 +136,7 @@ export function PrinterSettingsCard() {
         {isConnected ? (
           <button
             onClick={disconnect}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white rounded-xl text-sm font-medium transition"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-accent hover:bg-accent border border-border text-foreground hover:text-primary rounded-xl text-sm font-medium transition"
           >
             <WifiOff className="w-4 h-4" />
             Putuskan Koneksi
@@ -145,7 +145,7 @@ export function PrinterSettingsCard() {
           <button
             onClick={() => connect()}
             disabled={isConnecting}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold transition shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary text-white rounded-xl text-sm font-semibold transition shadow-lg shadow-primary/25 disabled:opacity-50"
           >
             <Wifi className="w-4 h-4" />
             {isConnecting ? 'Menghubungkan...' : 'Hubungkan ke QZ Tray'}
@@ -155,7 +155,7 @@ export function PrinterSettingsCard() {
         <button
           onClick={handleTestPrint}
           disabled={!isConnected || !selectedPrinter || isPrinting}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-sm font-semibold transition shadow-lg shadow-emerald-600/20 ml-auto"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-success hover:bg-success disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-sm font-semibold transition shadow-lg shadow-success/20 ml-auto"
         >
           {isPrinting ? (
             <>
@@ -174,14 +174,10 @@ export function PrinterSettingsCard() {
       {/* Feedback Notification */}
       {notification && (
         <div
-          className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
-            notification.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/25 text-rose-300'
-          }`}
+          className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${ notification.type === 'success' ? 'bg-success/10 border-success/25 text-success' : 'bg-rose-500/10 border-rose-500/25 text-rose-300' }`}
         >
           {notification.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-success mt-0.5" />
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
           )}

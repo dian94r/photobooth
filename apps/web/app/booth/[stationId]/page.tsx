@@ -25,12 +25,12 @@ function QRCodeDisplay({ token }: { token: string }) {
   }, [galleryUrl]);
 
   return (
-    <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center gap-2">
-      <div className="text-xs text-indigo-400 font-mono tracking-widest">
+    <div className="p-4 bg-surface border border-border rounded-2xl flex flex-col items-center gap-2">
+      <div className="text-xs text-primary font-mono tracking-widest">
         SCAN TO DOWNLOAD DIGITAL GALLERY
       </div>
       <canvas ref={canvasRef} className="rounded-xl" />
-      <div className="text-[11px] text-slate-500">Link expires in 7 days</div>
+      <div className="text-[11px] text-foreground-muted">Link expires in 7 days</div>
     </div>
   );
 }
@@ -406,32 +406,32 @@ export default function BoothStationPage({
   const isCompleted = store.state === SessionState.COMPLETED;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
       {/* Header */}
-      <header className="h-16 px-6 bg-slate-900/80 border-b border-slate-800/80 flex items-center justify-between backdrop-blur shrink-0">
+      <header className="h-16 px-6 bg-surface/80 border-b border-border/80 flex items-center justify-between backdrop-blur shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
-          <span className="font-bold text-white tracking-wide uppercase">
+          <div className="w-3 h-3 rounded-full bg-success animate-pulse shadow-sm shadow-success/50" />
+          <span className="font-bold text-foreground tracking-wide uppercase">
             {params.stationId.replace(/-/g, " ")}
           </span>
           {store.sessionCode && (
-            <span className="text-xs px-2 py-0.5 bg-slate-800 text-slate-400 rounded-md border border-slate-700 font-mono">
+            <span className="text-xs px-2 py-0.5 bg-accent text-foreground-secondary rounded-md border border-border font-mono">
               {store.sessionCode}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-4 text-xs text-slate-400">
+        <div className="flex items-center gap-4 text-xs text-foreground-secondary">
           <span>
             Camera:{" "}
             <strong
-              className={cameraActive ? "text-emerald-400" : "text-yellow-400"}
+              className={cameraActive ? "text-success" : "text-yellow-400"}
             >
               {cameraActive ? "WebRTC Live" : "Simulated"}
             </strong>
           </span>
           <span>
             Printer:{" "}
-            <strong className="text-emerald-400">
+            <strong className="text-success">
               {printerConnected && activePrinterName
                 ? `${activePrinterName} (QZ Tray)`
                 : "DNP DS620 Ready"}
@@ -443,7 +443,7 @@ export default function BoothStationPage({
       {/* Main */}
       <main className="flex-1 flex overflow-hidden p-6 gap-6">
         {/* Left: Camera / State Overlay */}
-        <div className="flex-1 relative bg-slate-900/60 rounded-3xl border border-slate-800 overflow-hidden flex items-center justify-center shadow-2xl">
+        <div className="flex-1 relative bg-surface/60 rounded-3xl border border-border overflow-hidden flex items-center justify-center shadow-2xl">
           {/* Camera feed */}
           <video
             ref={videoRef}
@@ -455,7 +455,7 @@ export default function BoothStationPage({
 
           {/* Flash overlay */}
           {flash && (
-            <div className="absolute inset-0 bg-white z-50 pointer-events-none animate-flash" />
+            <div className="absolute inset-0 bg-surface z-50 pointer-events-none animate-flash" />
           )}
 
           {/* Simulated camera placeholder */}
@@ -464,7 +464,7 @@ export default function BoothStationPage({
             store.state !== SessionState.PROCESSING &&
             store.state !== SessionState.PRINTING && (
               <div className="text-center p-8">
-                <div className="w-24 h-24 mx-auto rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500 mb-4">
+                <div className="w-24 h-24 mx-auto rounded-full bg-accent border border-border flex items-center justify-center text-foreground-muted mb-4">
                   <svg
                     className="w-12 h-12"
                     fill="none"
@@ -485,7 +485,7 @@ export default function BoothStationPage({
                     />
                   </svg>
                 </div>
-                <p className="text-slate-400 text-sm">
+                <p className="text-foreground-secondary text-sm">
                   Camera stream via hardware agent
                 </p>
               </div>
@@ -495,7 +495,7 @@ export default function BoothStationPage({
           {store.isCountingDown && (
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-20">
               <div
-                className="text-[160px] font-black text-white drop-shadow-2xl"
+                className="text-[160px] font-black text-foreground drop-shadow-2xl"
                 style={{ animation: "ping 1s cubic-bezier(0,0,0.2,1)" }}
               >
                 {store.countdown}
@@ -505,44 +505,44 @@ export default function BoothStationPage({
 
           {/* Preview overlay before print */}
           {store.state === SessionState.PREVIEW && (
-            <div className="absolute inset-0 z-30 flex flex-col overflow-y-auto overscroll-contain bg-slate-950/75 p-3 backdrop-blur-md sm:p-4">
-              <div className="animate-[previewIn_0.28s_ease-out] relative my-auto w-full max-w-4xl shrink-0 self-center overflow-hidden rounded-[26px] border border-slate-700/80 bg-[radial-gradient(circle_at_top,_rgba(99,102,241,0.18),_transparent_38%),linear-gradient(180deg,rgba(15,23,42,0.96),rgba(2,6,23,0.98))] p-3 shadow-[0_32px_90px_rgba(15,23,42,0.85),0_0_0_1px_rgba(148,163,184,0.12)] sm:p-6">
-                <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/80 to-transparent" />
-                <div className="absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-transparent via-slate-600/70 to-transparent" />
+            <div className="absolute inset-0 z-30 flex flex-col overflow-y-auto overscroll-contain bg-background/75 p-3 backdrop-blur-md sm:p-4">
+              <div className="animate-[previewIn_0.28s_ease-out] relative my-auto w-full max-w-4xl shrink-0 self-center overflow-hidden rounded-[26px] border border-border/80 bg-[radial-gradient(circle_at_top,_rgba(99,102,241,0.18),_transparent_38%),linear-gradient(180deg,rgba(15,23,42,0.96),rgba(2,6,23,0.98))] p-3 shadow-[0_32px_90px_rgba(15,23,42,0.85),0_0_0_1px_rgba(148,163,184,0.12)] sm:p-6">
+                <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-primary/80 to-transparent" />
+                <div className="absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-transparent via-border/70 to-transparent" />
 
                 <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
                   <button
                     type="button"
                     onClick={handleRetakeFromPreview}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+                    className="inline-flex items-center gap-2 rounded-xl border border-border/80 bg-surface/80 px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-foreground-muted hover:bg-accent"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Kembali
                   </button>
 
-                  <div className="flex items-center gap-3 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(74,222,128,0.9)]" />
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-indigo-200">
+                  <div className="flex items-center gap-3 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-success shadow-[0_0_12px_rgba(74,222,128,0.9)]" />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-primary">
                       Print Preview
                     </span>
                   </div>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
-                  <div className="relative overflow-hidden rounded-[22px] border border-slate-700/80 bg-slate-950/70 p-2.5 shadow-inner shadow-indigo-500/10 sm:p-3">
+                  <div className="relative overflow-hidden rounded-[22px] border border-border/80 bg-background/70 p-2.5 shadow-inner shadow-primary/10 sm:p-3">
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.15),_transparent_30%)]" />
 
                     {previewLoading ? (
-                      <div className="relative flex min-h-[280px] items-center justify-center text-slate-300 sm:min-h-[380px]">
+                      <div className="relative flex min-h-[280px] items-center justify-center text-foreground sm:min-h-[380px]">
                         <div className="flex flex-col items-center gap-3">
-                          <div className="h-12 w-12 animate-spin rounded-full border-4 border-indigo-500/30 border-t-indigo-400" />
-                          <span className="text-sm font-medium tracking-[0.18em] text-slate-300 uppercase">
+                          <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary/30 border-t-indigo-400" />
+                          <span className="text-sm font-medium tracking-[0.18em] text-foreground uppercase">
                             Preparing preview
                           </span>
                         </div>
                       </div>
                     ) : previewImageUrl ? (
-                      <div className="relative rounded-[18px] border border-indigo-500/30 bg-slate-950 p-2">
+                      <div className="relative rounded-[18px] border border-primary/30 bg-background p-2">
                         <img
                           src={previewImageUrl}
                           alt="Preview hasil cetak"
@@ -552,44 +552,44 @@ export default function BoothStationPage({
                     ) : null}
                   </div>
 
-                  <div className="space-y-4 rounded-[22px] border border-slate-700/80 bg-slate-900/60 p-4 sm:p-5">
+                  <div className="space-y-4 rounded-[22px] border border-border/80 bg-surface/60 p-4 sm:p-5">
                     <div className="space-y-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-400">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-foreground-secondary">
                         Ready to print
                       </p>
-                      <h3 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+                      <h3 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
                         Final strip preview
                       </h3>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-                      <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3">
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                      <div className="rounded-2xl border border-border bg-background/70 p-3">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-foreground-secondary">
                           Format
                         </div>
-                        <div className="mt-2 text-lg font-bold text-white">
+                        <div className="mt-2 text-lg font-bold text-foreground">
                           4×6
                         </div>
                       </div>
-                      <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3">
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                      <div className="rounded-2xl border border-border bg-background/70 p-3">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-foreground-secondary">
                           Shots
                         </div>
-                        <div className="mt-2 text-lg font-bold text-white">
+                        <div className="mt-2 text-lg font-bold text-foreground">
                           3 photo
                         </div>
                       </div>
-                      <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3">
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                      <div className="rounded-2xl border border-border bg-background/70 p-3">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-foreground-secondary">
                           Status
                         </div>
-                        <div className="mt-2 text-lg font-bold text-emerald-400">
+                        <div className="mt-2 text-lg font-bold text-success">
                           Ready
                         </div>
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-4 text-sm leading-relaxed text-slate-300">
+                    <div className="rounded-2xl border border-border bg-background/70 p-4 text-sm leading-relaxed text-foreground">
                       Pastikan hasil cetak sesuai dengan template, komposisi,
                       dan ukuran kertas yang dipilih. Anda masih dapat mengulang
                       foto jika perlu sebelum mengirim pekerjaan ke printer.
@@ -599,7 +599,7 @@ export default function BoothStationPage({
                       <button
                         type="button"
                         onClick={handleRetakeFromPreview}
-                        className="rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-700"
+                        className="rounded-2xl border border-border bg-accent px-4 py-3 text-sm font-semibold text-foreground transition hover:border-foreground-muted hover:bg-accent"
                       >
                         Kembali / Retake
                       </button>
@@ -607,7 +607,7 @@ export default function BoothStationPage({
                         type="button"
                         onClick={handlePrintFromPreview}
                         disabled={printBusy || previewLoading}
-                        className="rounded-2xl bg-gradient-to-r from-indigo-500 to-sky-500 px-4 py-3 text-sm font-bold text-white shadow-[0_12px_30px_rgba(99,102,241,0.35)] transition hover:from-indigo-600 hover:to-sky-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-2xl bg-gradient-to-r from-primary to-accent px-4 py-3 text-sm font-bold text-foreground shadow-[0_12px_30px_rgba(99,102,241,0.35)] transition hover:from-primary hover:to-primary disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {printBusy ? "Mencetak..." : "Cetak Foto"}
                       </button>
@@ -620,12 +620,12 @@ export default function BoothStationPage({
 
           {/* Processing overlay */}
           {store.state === SessionState.PROCESSING && (
-            <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center gap-4 z-30">
-              <div className="w-16 h-16 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin" />
-              <div className="text-white font-bold text-lg">
+            <div className="absolute inset-0 bg-background/90 backdrop-blur-md flex flex-col items-center justify-center gap-4 z-30">
+              <div className="w-16 h-16 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+              <div className="text-foreground font-bold text-lg">
                 Rendering Strip & Generating Gallery Token...
               </div>
-              <div className="text-slate-400 text-sm">
+              <div className="text-foreground-secondary text-sm">
                 Compositing 4×6 dye-sub template
               </div>
             </div>
@@ -633,12 +633,12 @@ export default function BoothStationPage({
 
           {/* Printing overlay */}
           {store.state === SessionState.PRINTING && (
-            <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center gap-4 z-30">
-              <div className="w-16 h-16 rounded-full border-4 border-emerald-500 border-t-transparent animate-spin" />
-              <div className="text-white font-bold text-lg">
+            <div className="absolute inset-0 bg-background/90 backdrop-blur-md flex flex-col items-center justify-center gap-4 z-30">
+              <div className="w-16 h-16 rounded-full border-4 border-success border-t-transparent animate-spin" />
+              <div className="text-foreground font-bold text-lg">
                 Spooling Print Job to {activePrinterName || "DNP DS620"}...
               </div>
-              <div className="text-slate-400 text-sm">
+              <div className="text-foreground-secondary text-sm">
                 Physical dye-sublimation print in progress
               </div>
             </div>
@@ -646,8 +646,8 @@ export default function BoothStationPage({
 
           {/* Completed overlay */}
           {isCompleted && (
-            <div className="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-8 z-30 gap-6 text-center">
-              <div className="w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+            <div className="absolute inset-0 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-8 z-30 gap-6 text-center">
+              <div className="w-20 h-20 rounded-full bg-success/20 border border-success/30 text-success flex items-center justify-center">
                 <svg
                   className="w-10 h-10"
                   fill="none"
@@ -663,10 +663,10 @@ export default function BoothStationPage({
                 </svg>
               </div>
               <div>
-                <h2 className="text-3xl font-extrabold text-white">
+                <h2 className="text-3xl font-extrabold text-foreground">
                   Photos Printed & Ready!
                 </h2>
-                <p className="text-slate-400 text-sm mt-2">
+                <p className="text-foreground-secondary text-sm mt-2">
                   Collect your 4×6 print strip from the tray.
                 </p>
               </div>
@@ -676,7 +676,7 @@ export default function BoothStationPage({
               <div className="flex flex-col sm:flex-row items-center gap-3">
                 <button
                   onClick={store.resetBooth}
-                  className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-500 rounded-2xl font-bold text-white shadow-xl shadow-indigo-600/30 transition-all active:scale-95"
+                  className="px-8 py-3.5 bg-primary hover:bg-primary rounded-2xl font-bold text-white shadow-xl shadow-primary/30 transition-all active:scale-95"
                 >
                   Start New Session
                 </button>
@@ -684,15 +684,15 @@ export default function BoothStationPage({
                 <button
                   onClick={handleManualReprint}
                   disabled={isManualPrinting}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-2xl font-semibold text-slate-200 transition-all active:scale-95 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 bg-accent hover:bg-accent border border-border rounded-2xl font-semibold text-foreground transition-all active:scale-95 disabled:opacity-50"
                 >
-                  <Printer className="w-4 h-4 text-emerald-400" />
+                  <Printer className="w-4 h-4 text-success" />
                   {isManualPrinting ? "Mencetak..." : "Cetak Ulang (QZ Tray)"}
                 </button>
               </div>
 
               {manualPrintStatus && (
-                <div className="text-xs text-indigo-300 bg-slate-900/80 px-4 py-2 rounded-xl border border-slate-800">
+                <div className="text-xs text-primary bg-surface/80 px-4 py-2 rounded-xl border border-border">
                   {manualPrintStatus}
                 </div>
               )}
@@ -702,7 +702,7 @@ export default function BoothStationPage({
           {/* IDLE: before session starts */}
           {store.state === SessionState.CREATED && (
             <div className="absolute bottom-6 left-0 right-0 flex justify-center z-10">
-              <div className="text-slate-600 text-sm animate-pulse">
+              <div className="text-foreground-muted text-sm animate-pulse">
                 Press Start Booth Session →
               </div>
             </div>
@@ -711,13 +711,13 @@ export default function BoothStationPage({
 
         {/* Right: Strip + Controls */}
         <div className="w-96 flex flex-col gap-4">
-          <div className="flex-1 bg-slate-900/60 rounded-3xl border border-slate-800 p-6 flex flex-col justify-between shadow-xl">
+          <div className="flex-1 bg-surface/60 rounded-3xl border border-border p-6 flex flex-col justify-between shadow-xl">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-white text-sm uppercase tracking-wider">
+                <h3 className="font-bold text-foreground text-sm uppercase tracking-wider">
                   Photo Strip Preview
                 </h3>
-                <span className="text-xs text-slate-400 font-mono">
+                <span className="text-xs text-foreground-secondary font-mono">
                   {store.photos.length} / {store.totalSlots}
                 </span>
               </div>
@@ -733,13 +733,7 @@ export default function BoothStationPage({
                   return (
                     <div
                       key={slot}
-                      className={`h-28 rounded-2xl border-2 flex items-center justify-center overflow-hidden transition-all duration-200 ${
-                        captured
-                          ? "border-emerald-500/60 bg-slate-800 shadow-inner"
-                          : isCurrent
-                            ? "border-indigo-500 bg-indigo-500/10 shadow-lg shadow-indigo-500/10"
-                            : "border-slate-800 bg-slate-950/40 border-dashed"
-                      }`}
+                      className={`h-28 rounded-2xl border-2 flex items-center justify-center overflow-hidden transition-all duration-200 ${ captured ? "border-success/60 bg-accent shadow-inner" : isCurrent ? "border-primary bg-primary/10 shadow-lg shadow-primary/10" : "border-border bg-background/40 border-dashed" }`}
                     >
                       {captured ? (
                         <img
@@ -750,11 +744,11 @@ export default function BoothStationPage({
                       ) : (
                         <div className="text-center">
                           {isCurrent ? (
-                            <div className="text-xs font-semibold text-indigo-400 animate-pulse">
+                            <div className="text-xs font-semibold text-primary animate-pulse">
                               ● NEXT
                             </div>
                           ) : (
-                            <span className="text-xs font-semibold text-slate-600">
+                            <span className="text-xs font-semibold text-foreground-muted">
                               Photo #{slot + 1}
                             </span>
                           )}
@@ -767,11 +761,11 @@ export default function BoothStationPage({
             </div>
 
             {/* Bottom Controls */}
-            <div className="pt-5 border-t border-slate-800/80 space-y-3">
+            <div className="pt-5 border-t border-border/80 space-y-3">
               {store.state === SessionState.CREATED && (
                 <button
                   onClick={handleStartSession}
-                  className="w-full py-4 bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 rounded-2xl font-extrabold text-white shadow-xl shadow-indigo-500/25 transition text-lg active:scale-95"
+                  className="w-full py-4 bg-gradient-to-r from-primary to-accent hover:from-primary hover:to-primary rounded-2xl font-extrabold text-foreground shadow-xl shadow-primary/25 transition text-lg active:scale-95"
                 >
                   Start Booth Session
                 </button>
@@ -781,7 +775,7 @@ export default function BoothStationPage({
                 <button
                   onClick={triggerPhotoCountdown}
                   disabled={store.isCountingDown}
-                  className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-2xl font-extrabold text-white shadow-xl shadow-emerald-600/25 transition text-lg active:scale-95"
+                  className="w-full py-4 bg-success hover:bg-success disabled:opacity-50 disabled:cursor-not-allowed rounded-2xl font-extrabold text-white shadow-xl shadow-success/25 transition text-lg active:scale-95"
                 >
                   {store.isCountingDown
                     ? `Get Ready... ${store.countdown}`
@@ -790,19 +784,19 @@ export default function BoothStationPage({
               )}
 
               {store.state === SessionState.PREVIEW && (
-                <div className="text-center py-3 text-sm text-indigo-400 font-semibold animate-pulse">
+                <div className="text-center py-3 text-sm text-primary font-semibold animate-pulse">
                   All photos captured — auto-processing...
                 </div>
               )}
 
               {store.state === SessionState.PROCESSING && (
-                <div className="text-center py-3 text-sm text-indigo-400 font-semibold animate-pulse">
+                <div className="text-center py-3 text-sm text-primary font-semibold animate-pulse">
                   ⏳ Rendering template & generating secure token...
                 </div>
               )}
 
               {store.state === SessionState.PRINTING && (
-                <div className="text-center py-3 text-sm text-emerald-400 font-semibold animate-pulse">
+                <div className="text-center py-3 text-sm text-success font-semibold animate-pulse">
                   🖨️ Spooling dye-sub physical print job...
                 </div>
               )}
@@ -810,7 +804,7 @@ export default function BoothStationPage({
               {isCompleted && (
                 <button
                   onClick={store.resetBooth}
-                  className="w-full py-3 bg-slate-800 hover:bg-slate-700 rounded-2xl text-sm font-semibold text-slate-300 transition"
+                  className="w-full py-3 bg-accent hover:bg-accent rounded-2xl text-sm font-semibold text-foreground transition"
                 >
                   ↩ New Session
                 </button>
