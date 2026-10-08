@@ -1,0 +1,418 @@
+import { NextResponse } from "next/server";
+import { SYSTEM_DEFAULTS } from "@photobooth/shared";
+import type { Database } from "@photobooth/database";
+import { requireAuth } from "@/lib/supabase/server";
+
+const ACTIVE_STATION_STATUSES = new Set(["ONLINE", "READY", "BUSY"]);
+
+export const dynamic = "force-dynamic";
+
+type DashboardStation = Pick<
+  Database["public"]["Tables"]["stations"]["Row"],
+  | "id"
+  | "name"
+  | "status"
+  | "camera_id"
+  | "printer_id"
+  | "agent_version"
+  | "last_seen_at"
+>;
+type DashboardDevice = Pick<
+  Database["public"]["Tables"]["devices"]["Row"],
+  "id" | "device_type" | "name" | "model" | "status"
+>;
+type DashboardSession = Pick<
+  Database["public"]["Tables"]["sessions"]["Row"],
+  | "id"
+  | "session_code"
+  | "customer_name"
+  | "status"
+  | "station_id"
+  | "created_at"
+>;
+type DashboardPrintJob = Pick<
+  Database["public"]["Tables"]["print_jobs"]["Row"],
+  | "id"
+  | "session_id"
+  | "station_id"
+  | "printer_id"
+  | "status"
+  | "copies"
+  | "retries"
+  | "error_message"
+  | "created_at"
+  | "updated_at"
+>;
+type DashboardToken = Pick<
+  Database["public"]["Tables"]["public_tokens"]["Row"],
+  "session_id" | "access_count"
+>;
+type DashboardRelatedSession = Pick<
+  Database["public"]["Tables"]["sessions"]["Row"],
+  "id" | "session_code"
+>;
+type DashboardAuditEvent = Pick<
+  Database["public"]["Tables"]["audit_logs"]["Row"],
+  "id" | "action" | "entity_type" | "entity_id" | "actor_email" | "created_at"
+>;
+
+export async function GET() {
+  try {
+    const { supabase, user } = await requireAuth();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const todayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+    const tomorrowStart = new Date(todayStart);
+    tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1);
+    const yesterdayStart = new Date(todayStart);
+    yesterdayStart.setUTCDate(yesterdayStart.getUTCDate() - 1);
+
+    const [
+      stationsResult,
+      devicesResult,
+      sessionsTodayResult,
+      sessionsYesterdayResult,
+      recentSessionsResult,
+      printedCopiesResult,
+      reprintsResult,
+      issuedTokensResult,
+      openedTokensResult,
+      downloadsResult,
+      recentPrintJobsResult,
+      auditEventsResult,
+      profileResult,
+    ] = await Promise.all([
+      supabase
+        .from("stations")
+        .select(
+          "id, name, status, camera_id, printer_id, agent_version, last_seen_at",
+        )
+        .order("name", { ascending: true }),
+      supabase.from("devices").select("id, device_type, name, model, status"),
+      supabase
+        .from("sessions")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", todayStart.toISOString())
+        .lt("created_at", tomorrowStart.toISOString()),
+      supabase
+        .from("sessions")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", yesterdayStart.toISOString())
+        .lt("created_at", todayStart.toISOString()),
+      supabase
+        .from("sessions")
+        .select(
+          "id, session_code, customer_name, status, station_id, created_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(5),
+      supabase
+        .from("print_jobs")
+        .select("copies")
+        .eq("status", "PRINTED")
+        .order("created_at", { ascending: true })
+        .range(0, 999),
+      supabase
+        .from("audit_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("action", "REPRINT"),
+      supabase
+        .from("public_tokens")
+        .select("id", { count: "exact", head: true }),
+      supabase
+        .from("public_tokens")
+        .select("id", { count: "exact", head: true })
+        .gt("access_count", 0),
+      supabase
+        .from("audit_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("action", "GALLERY_DOWNLOAD"),
+      supabase
+        .from("print_jobs")
+        .select(
+          "id, session_id, station_id, printer_id, status, copies, retries, error_message, created_at, updated_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(5),
+      supabase
+        .from("audit_logs")
+        .select("id, action, entity_type, entity_id, actor_email, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5),
+      supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    ]);
+
+    const queryErrors = [
+      stationsResult.error,
+      devicesResult.error,
+      sessionsTodayResult.error,
+      sessionsYesterdayResult.error,
+      recentSessionsResult.error,
+      printedCopiesResult.error,
+      reprintsResult.error,
+      issuedTokensResult.error,
+      openedTokensResult.error,
+      downloadsResult.error,
+      recentPrintJobsResult.error,
+      auditEventsResult.error,
+      profileResult.error,
+    ].filter(Boolean);
+
+    if (queryErrors.length > 0) {
+      console.error(
+        "[GET /api/dashboard] Query failed:",
+        queryErrors[0]?.message,
+      );
+      return NextResponse.json(
+        { error: "Unable to load dashboard data." },
+        { status: 500 },
+      );
+    }
+
+    const printPageSize = 1000;
+    let printedCopies = (printedCopiesResult.data ?? []) as unknown as Array<{
+      copies: number;
+    }>;
+    let physicalPrints = printedCopies.reduce(
+      (total, job) => total + job.copies,
+      0,
+    );
+    let printOffset = printedCopies.length;
+
+    while (printedCopies.length === printPageSize) {
+      const { data: nextPage, error: nextPageError } = await supabase
+        .from("print_jobs")
+        .select("copies")
+        .eq("status", "PRINTED")
+        .order("created_at", { ascending: true })
+        .range(printOffset, printOffset + printPageSize - 1);
+
+      if (nextPageError) {
+        console.error(
+          "[GET /api/dashboard] Printed copies query failed:",
+          nextPageError.message,
+        );
+        return NextResponse.json(
+          { error: "Unable to load dashboard data." },
+          { status: 500 },
+        );
+      }
+
+      printedCopies = (nextPage ?? []) as unknown as Array<{ copies: number }>;
+      physicalPrints += printedCopies.reduce(
+        (total, job) => total + job.copies,
+        0,
+      );
+      printOffset += printedCopies.length;
+    }
+
+    const stations = (stationsResult.data ??
+      []) as unknown as DashboardStation[];
+    const devices = (devicesResult.data ?? []) as unknown as DashboardDevice[];
+    const recentSessions = (recentSessionsResult.data ??
+      []) as unknown as DashboardSession[];
+    const recentPrintJobs = (recentPrintJobsResult.data ??
+      []) as unknown as DashboardPrintJob[];
+    const profile = profileResult.data as unknown as {
+      tenant_id: string;
+    } | null;
+    const sessionIds = recentSessions.map((session) => session.id);
+    const printSessionIds = recentPrintJobs.map((job) => job.session_id);
+    const relatedSessionIds = [...new Set([...sessionIds, ...printSessionIds])];
+
+    const [
+      sessionTokensResult,
+      relatedSessionsResult,
+      tenantResult,
+      eventResult,
+    ] = await Promise.all([
+      supabase
+        .from("public_tokens")
+        .select("session_id, access_count")
+        .in("session_id", relatedSessionIds),
+      supabase
+        .from("sessions")
+        .select("id, session_code")
+        .in("id", printSessionIds),
+      profile?.tenant_id
+        ? supabase
+            .from("tenants")
+            .select("name")
+            .eq("id", profile.tenant_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      supabase
+        .from("events")
+        .select("name")
+        .eq("is_active", true)
+        .lte("start_date", nowIso)
+        .gte("end_date", nowIso)
+        .order("start_date", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    const relatedQueryErrors = [
+      sessionTokensResult.error,
+      relatedSessionsResult.error,
+      tenantResult.error,
+      eventResult.error,
+    ].filter(Boolean);
+
+    if (relatedQueryErrors.length > 0) {
+      console.error(
+        "[GET /api/dashboard] Related query failed:",
+        relatedQueryErrors[0]?.message,
+      );
+      return NextResponse.json(
+        { error: "Unable to load dashboard data." },
+        { status: 500 },
+      );
+    }
+
+    const deviceById = new Map(devices.map((device) => [device.id, device]));
+    const stationById = new Map(
+      stations.map((station) => [station.id, station]),
+    );
+    const sessionTokens = (sessionTokensResult.data ??
+      []) as unknown as DashboardToken[];
+    const relatedSessions = (relatedSessionsResult.data ??
+      []) as unknown as DashboardRelatedSession[];
+    const tenant = tenantResult.data as unknown as { name: string } | null;
+    const activeEvent = eventResult.data as unknown as { name: string } | null;
+    const auditEvents = (auditEventsResult.data ??
+      []) as unknown as DashboardAuditEvent[];
+    const sessionCodes = new Map(
+      relatedSessions.map((session) => [session.id, session.session_code]),
+    );
+    const tokenStateBySession = new Map<
+      string,
+      { issued: boolean; opened: boolean }
+    >();
+
+    for (const token of sessionTokens) {
+      const state = tokenStateBySession.get(token.session_id) ?? {
+        issued: true,
+        opened: false,
+      };
+      state.opened ||= token.access_count > 0;
+      tokenStateBySession.set(token.session_id, state);
+    }
+
+    const heartbeatTimeoutMs = SYSTEM_DEFAULTS.HEARTBEAT_TIMEOUT_MS;
+    const hasFreshHeartbeat = (lastSeenAt: string | null) => {
+      if (!lastSeenAt) return false;
+      const ageMs = now.getTime() - new Date(lastSeenAt).getTime();
+      return ageMs >= 0 && ageMs <= heartbeatTimeoutMs;
+    };
+    const currentHeartbeatCount = stations.filter((station) =>
+      hasFreshHeartbeat(station.last_seen_at),
+    ).length;
+    const activeStationCount = stations.filter(
+      (station) =>
+        ACTIVE_STATION_STATUSES.has(station.status) &&
+        hasFreshHeartbeat(station.last_seen_at),
+    ).length;
+    const sessionsToday = sessionsTodayResult.count ?? 0;
+    const sessionsYesterday = sessionsYesterdayResult.count ?? 0;
+    const issuedTokens = issuedTokensResult.count ?? 0;
+    const openedTokens = openedTokensResult.count ?? 0;
+
+    return NextResponse.json({
+      generatedAt: nowIso,
+      tenantName: tenant?.name ?? null,
+      activeEventName: activeEvent?.name ?? null,
+      metrics: {
+        activeStations: activeStationCount,
+        totalStations: stations.length,
+        currentHeartbeats: currentHeartbeatCount,
+        heartbeatWindowSeconds: Math.round(heartbeatTimeoutMs / 1000),
+        sessionsToday,
+        sessionsYesterday,
+        physicalPrints,
+        reprints: reprintsResult.count ?? 0,
+        galleryDownloads: downloadsResult.count ?? 0,
+        issuedTokens,
+        openedTokens,
+        tokenConversion:
+          issuedTokens > 0
+            ? Math.round((openedTokens / issuedTokens) * 100)
+            : null,
+      },
+      stations: stations.map((station) => {
+        const camera = station.camera_id
+          ? deviceById.get(station.camera_id)
+          : null;
+        const printer = station.printer_id
+          ? deviceById.get(station.printer_id)
+          : null;
+
+        return {
+          id: station.id,
+          name: station.name,
+          status: station.status,
+          agentVersion: station.agent_version,
+          lastSeenAt: station.last_seen_at,
+          heartbeatCurrent: hasFreshHeartbeat(station.last_seen_at),
+          camera: camera
+            ? { name: camera.name, model: camera.model, status: camera.status }
+            : null,
+          printer: printer
+            ? {
+                name: printer.name,
+                model: printer.model,
+                status: printer.status,
+              }
+            : null,
+        };
+      }),
+      recentSessions: recentSessions.map((session) => ({
+        id: session.id,
+        code: session.session_code,
+        customerName: session.customer_name,
+        status: session.status,
+        stationName: stationById.get(session.station_id)?.name ?? null,
+        createdAt: session.created_at,
+        galleryTokenIssued:
+          tokenStateBySession.get(session.id)?.issued ?? false,
+        galleryOpened: tokenStateBySession.get(session.id)?.opened ?? false,
+      })),
+      printJobs: recentPrintJobs.map((job) => ({
+        id: job.id,
+        sessionCode: sessionCodes.get(job.session_id) ?? null,
+        stationName: stationById.get(job.station_id)?.name ?? null,
+        printerId: job.printer_id,
+        printerName: deviceById.get(job.printer_id)?.name ?? null,
+        status: job.status,
+        copies: job.copies,
+        retries: job.retries,
+        errorMessage: job.error_message,
+        createdAt: job.created_at,
+        updatedAt: job.updated_at,
+      })),
+      auditEvents: auditEvents.map((event) => ({
+        id: event.id,
+        action: event.action,
+        entityType: event.entity_type,
+        entityId: event.entity_id,
+        actorEmail: event.actor_email,
+        createdAt: event.created_at,
+      })),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "Unauthorized") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    console.error("[GET /api/dashboard] Unexpected error:", error);
+    return NextResponse.json(
+      { error: "Unable to load dashboard data." },
+      { status: 500 },
+    );
+  }
+}

@@ -13,11 +13,6 @@ const config: Config = {
       fontFamily: {
         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
-      colors: {
-        slate: {
-          950: '#020617',
-        },
-      },
     },
   },
   plugins: [],

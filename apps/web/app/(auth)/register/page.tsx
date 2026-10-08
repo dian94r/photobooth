@@ -1,19 +1,30 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
-import Link from 'next/link';
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,17 +33,17 @@ export default function RegisterPage() {
 
     // Client-side validation
     if (fullName.trim().length < 2) {
-      setError('Nama lengkap minimal 2 karakter.');
+      setError("Nama lengkap minimal 2 karakter.");
       setLoading(false);
       return;
     }
     if (password.length < 8) {
-      setError('Password minimal 8 karakter.');
+      setError("Password minimal 8 karakter.");
       setLoading(false);
       return;
     }
     if (password !== confirmPassword) {
-      setError('Password dan konfirmasi password tidak sama.');
+      setError("Password dan konfirmasi password tidak sama.");
       setLoading(false);
       return;
     }
@@ -51,23 +62,23 @@ export default function RegisterPage() {
       });
 
       if (signUpError) {
-        setError(signUpError.message || 'Registrasi gagal. Silakan coba lagi.');
+        setError(signUpError.message || "Registrasi gagal. Silakan coba lagi.");
         setLoading(false);
         return;
       }
 
       // Check if session exists (email confirmations OFF) or not (email confirmations ON)
       if (data.session) {
-        // Confirmation is OFF, we are logged in. 
+        // Confirmation is OFF, we are logged in.
         // Redirect to callback manually to create profile, or go to dashboard
-        window.location.href = '/auth/callback?next=/dashboard';
+        window.location.href = "/auth/callback?next=/dashboard";
       } else {
         // Confirmation is ON, session is null
         setSuccess(true);
         setLoading(false);
       }
     } catch (err) {
-      setError((err as Error).message || 'An unexpected error occurred.');
+      setError((err as Error).message || "An unexpected error occurred.");
       setLoading(false);
     }
   };
@@ -77,17 +88,34 @@ export default function RegisterPage() {
       <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 text-slate-100">
         <div className="max-w-md w-full space-y-8 bg-slate-900/80 p-8 rounded-2xl border border-emerald-500/20 shadow-2xl backdrop-blur-xl text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 mb-4">
-            <svg className="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+            <svg
+              className="w-8 h-8 text-emerald-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M5 13l4 4L19 7"
+              />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-white">Registrasi Berhasil!</h2>
+          <h2 className="text-2xl font-bold text-white">
+            Registrasi Berhasil!
+          </h2>
           <p className="text-slate-400 text-sm leading-relaxed">
-            Kami telah mengirimkan email verifikasi ke <strong className="text-white">{email}</strong>. 
-            Silakan periksa kotak masuk (atau spam) Anda dan klik link verifikasi untuk melanjutkan.
+            Kami telah mengirimkan email verifikasi ke{" "}
+            <strong className="text-white">{email}</strong>. Silakan periksa
+            kotak masuk (atau spam) Anda dan klik link verifikasi untuk
+            melanjutkan.
           </p>
           <div className="mt-8">
-            <Link href="/login" className="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl font-medium text-white transition">
+            <Link
+              href="/login"
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl font-medium text-white transition"
+            >
               Kembali ke Login
             </Link>
           </div>
@@ -99,9 +127,22 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 text-slate-100 py-12">
       <div className="max-w-md w-full space-y-8 bg-slate-900/80 p-8 rounded-2xl border border-slate-800 shadow-2xl backdrop-blur-xl">
+        <button
+          type="button"
+          onClick={handleBack}
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white transition"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Kembali
+        </button>
+
         <div className="text-center">
-          <h2 className="text-3xl font-extrabold tracking-tight text-white">Create your account</h2>
-          <p className="mt-2 text-sm text-slate-400">Join Photobooth Cloud today</p>
+          <h2 className="text-3xl font-extrabold tracking-tight text-white">
+            Create your account
+          </h2>
+          <p className="mt-2 text-sm text-slate-400">
+            Join Photobooth Cloud today
+          </p>
         </div>
 
         {error && (
@@ -113,7 +154,10 @@ export default function RegisterPage() {
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
             <div>
-              <label htmlFor="fullName" className="block text-sm font-medium text-slate-300 mb-1">
+              <label
+                htmlFor="fullName"
+                className="block text-sm font-medium text-slate-300 mb-1"
+              >
                 Nama Lengkap
               </label>
               <input
@@ -128,7 +172,10 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-1">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-slate-300 mb-1"
+              >
                 Email Address
               </label>
               <input
@@ -143,35 +190,75 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-slate-300 mb-1"
+              >
                 Password
               </label>
-              <input
-                id="password"
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 8 karakter"
-                className="w-full px-4 py-3 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimal 8 karakter"
+                  className="w-full px-4 py-3 pr-11 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    showPassword ? "Sembunyikan password" : "Tampilkan password"
+                  }
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-white"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-300 mb-1">
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-slate-300 mb-1"
+              >
                 Konfirmasi Password
               </label>
-              <input
-                id="confirmPassword"
-                type="password"
-                required
-                minLength={8}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Ulangi password"
-                className="w-full px-4 py-3 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
-              />
+              <div className="relative">
+                <input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Ulangi password"
+                  className="w-full px-4 py-3 pr-11 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    showConfirmPassword
+                      ? "Sembunyikan konfirmasi password"
+                      : "Tampilkan konfirmasi password"
+                  }
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-white"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -181,14 +268,17 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 font-semibold rounded-xl text-white shadow-lg shadow-indigo-500/25 transition transform active:scale-98 disabled:opacity-50"
           >
-            {loading ? 'Mendaftar...' : 'Daftar Sekarang'}
+            {loading ? "Mendaftar..." : "Daftar Sekarang"}
           </button>
         </form>
 
         <div className="text-center mt-6">
           <p className="text-sm text-slate-400">
-            Sudah punya akun?{' '}
-            <Link href="/login" className="font-semibold text-indigo-400 hover:text-indigo-300 transition">
+            Sudah punya akun?{" "}
+            <Link
+              href="/login"
+              className="font-semibold text-indigo-400 hover:text-indigo-300 transition"
+            >
               Login
             </Link>
           </p>

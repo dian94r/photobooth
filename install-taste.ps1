@@ -1,0 +1,5 @@
+$ErrorActionPreference = "Stop"
+Write-Host "Installing Taste Skill for Antigravity..."
+npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"
+npx skills add https://github.com/Leonxlnx/taste-skill --skill "redesign-existing-projects"
+Write-Host "Taste Skill installation complete."
