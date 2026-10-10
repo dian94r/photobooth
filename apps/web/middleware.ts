@@ -48,25 +48,39 @@ export async function middleware(request: NextRequest) {
           });
         },
       },
-    }
+    },
   );
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // If trying to access protected routes without being logged in
+  const protectedRoutes = ['/dashboard'];
+  const isProtected = protectedRoutes.some(
+    (route) =>
+      request.nextUrl.pathname === route ||
+      request.nextUrl.pathname.startsWith(route + '/'),
+  );
+
+  const boothRoute = request.nextUrl.pathname.startsWith('/booth');
+
+  const publicRoutes = ['/login', '/register', '/gallery', '/'];
+
+  const isPublicRoute = publicRoutes.some(
+    (route) =>
+      request.nextUrl.pathname === route ||
+      request.nextUrl.pathname.startsWith(route + '/'),
+  );
+
   if (
     !user &&
-    (request.nextUrl.pathname.startsWith('/dashboard') ||
-      request.nextUrl.pathname.startsWith('/booth'))
+    (isProtected || boothRoute)
   ) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);
   }
 
-  // If trying to access login page while already logged in
   if (user && request.nextUrl.pathname === '/login') {
     const url = request.nextUrl.clone();
     url.pathname = '/dashboard';

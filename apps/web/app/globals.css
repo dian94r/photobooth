@@ -4,48 +4,127 @@
 
 @layer base {
   :root {
-    --background: 252 249 234; /* #FCF9EA */
-    --foreground: 47 51 45; /* #2F332D */
-    --foreground-secondary: 98 103 94; /* #62675E */
-    --foreground-muted: 133 139 129; /* #858B81 */
-    --foreground-inverse: 255 255 255; /* #FFFFFF */
-    
-    --primary: 219 149 88; /* #DB9558 */
-    --primary-hover: 200 130 70; /* slightly darker primary */
-    
-    --secondary: 151 168 122; /* #97A87A */
-    
-    --surface: 255 255 255; /* #FFFFFF */
-    --accent: 168 187 163; /* #A8BBA3 */
-    
-    --success: 151 168 122; /* #97A87A */
-    --error: 239 68 68; /* red-500 */
-    --warning: 245 158 11; /* amber-500 */
-    
-    --border: 151 168 122; /* #97A87A */
-    --divider: 47 51 45; /* #2F332D */
+    /* Light theme — warm, professional SaaS palette */
+    --background: 248 246 240; /* #F8F6F0 */
+    --foreground: 15 23 42;     /* #0f172a */
+    --foreground-secondary: 100 110 120; /* #646e78 */
+    --foreground-muted: 148 155 165;     /* #949fab */
+    --foreground-inverse: 255 255 255;
+
+    --primary: 124 54 205;      /* #7c36d9 — violet */
+    --primary-hover: 106 37 178;
+    --primary-foreground: 255 255 255;
+
+    --secondary: 14 165 233;    /* #0ea5e9 */
+    --secondary-foreground: 255 255 255;
+
+    --surface: 255 255 255;     /* #ffffff */
+    --surface-elevated: 252 250 255;
+    --surface-muted: 248 246 240;
+
+    --accent: 147 51 234;
+    --accent-foreground: 255 255 255;
+
+    --success: 34 197 94;       /* #22c55e */
+    --success-foreground: 255 255 255;
+    --warning: 245 158 11;      /* #f59e0b */
+    --warning-foreground: 255 255 255;
+    --error: 239 68 68;         /* #ef4444 */
+    --error-foreground: 255 255 255;
+    --info: 59 130 246;         /* #3b82f6 */
+    --info-foreground: 255 255 255;
+
+    --border: 226 232 240;      /* #e2e8f0 */
+    --border-strong: 148 155 165;
+    --divider: 226 232 240;
+    --input: 255 255 255;
+    --input-border-focus: 124 54 234;
+
+    /* Status colors mapped to semantic meanings */
+    --status-ready: 34 197 90;
+    --status-in-use: 245 158 11;
+    --status-offline: 239 68 68;
+    --status-error: 239 68 68;
+    --status-maintenance: 148 155 165;
+    --status-connected: 34 197 90;
+    --status-disconnected: 239 68 68;
+  }
+
+  /* Dark theme support */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 15 23 42;
+      --foreground: 241 245 249;
+      --foreground-secondary: 148 155 165;
+      --foreground-muted: 100 110 120;
+      --surface: 24 30 50;
+      --surface-elevated: 30 35 50;
+      --surface-muted: 30 35 50;
+      --border: 40 45 55;
+      --border-strong: 70 75 85;
+      --divider: 40 45 55;
+      --input: 27 32 45;
+    }
   }
 
   *, *::before, *::after {
     box-sizing: border-box;
   }
-  
+
   html {
     -webkit-text-size-adjust: 100%;
   }
-  
+
   body {
     margin: 0;
     background-color: rgb(var(--background));
     color: rgb(var(--foreground));
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--border-strong) / 0.3);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--border-strong) / 0.5);
+  }
+}
+
+@layer base {
+  /* Focus ring for keyboard accessibility */
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary));
+    outline-offset: 2px;
   }
 }
 
 @layer utilities {
   .active\:scale-98:active {
     transform: scale(0.98);
+  }
+
+  /* Text gradients */
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--secondary)));
+  }
+
+  /* Animate slide-in */
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-slide-in {
+    animation: slide-in 0.3s ease-out forwards;
   }
 }

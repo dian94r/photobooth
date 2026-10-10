@@ -16,6 +16,7 @@ type DashboardStation = Pick<
   | "printer_id"
   | "agent_version"
   | "last_seen_at"
+  | "event_id"
 >;
 type DashboardDevice = Pick<
   Database["public"]["Tables"]["devices"]["Row"],
@@ -56,6 +57,22 @@ type DashboardAuditEvent = Pick<
   "id" | "action" | "entity_type" | "entity_id" | "actor_email" | "created_at"
 >;
 
+interface DashboardAlert {
+  id: string;
+  severity: "critical" | "warning" | "info";
+  title: string;
+  message: string;
+  actionLabel: string;
+  actionHref: string;
+}
+
+function formatDateTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString();
+}
+
 export async function GET() {
   try {
     const { supabase, user } = await requireAuth();
@@ -83,11 +100,19 @@ export async function GET() {
       recentPrintJobsResult,
       auditEventsResult,
       profileResult,
+      activeEventResult,
+      printsTodayResult,
+      reprintsTodayResult,
+      galleryViewsTodayResult,
+      queueWaitingResult,
+      queuePrintingResult,
+      queueCompletedResult,
+      queueFailedResult,
     ] = await Promise.all([
       supabase
         .from("stations")
         .select(
-          "id, name, status, camera_id, printer_id, agent_version, last_seen_at",
+          "id, name, status, camera_id, printer_id, agent_version, last_seen_at, event_id",
         )
         .order("name", { ascending: true }),
       supabase.from("devices").select("id, device_type, name, model, status"),
@@ -135,7 +160,7 @@ export async function GET() {
           "id, session_id, station_id, printer_id, status, copies, retries, error_message, created_at, updated_at",
         )
         .order("created_at", { ascending: false })
-        .limit(5),
+        .limit(8),
       supabase
         .from("audit_logs")
         .select("id, action, entity_type, entity_id, actor_email, created_at")
@@ -146,6 +171,49 @@ export async function GET() {
         .select("tenant_id")
         .eq("user_id", user.id)
         .maybeSingle(),
+      supabase
+        .from("events")
+        .select(
+          "id, name, code, description, start_date, end_date, is_active, retention_days",
+        )
+        .eq("is_active", true)
+        .order("start_date", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("print_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "PRINTED")
+        .gte("created_at", todayStart.toISOString())
+        .lt("created_at", tomorrowStart.toISOString()),
+      supabase
+        .from("audit_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("action", "REPRINT")
+        .gte("created_at", todayStart.toISOString())
+        .lt("created_at", tomorrowStart.toISOString()),
+      supabase
+        .from("audit_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("action", "GALLERY_DOWNLOAD")
+        .gte("created_at", todayStart.toISOString())
+        .lt("created_at", tomorrowStart.toISOString()),
+      supabase
+        .from("print_jobs")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["QUEUED", "PROCESSING", "RETRYING"]),
+      supabase
+        .from("print_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "PRINTING"),
+      supabase
+        .from("print_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "PRINTED"),
+      supabase
+        .from("print_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "FAILED"),
     ]);
 
     const queryErrors = [
@@ -162,6 +230,14 @@ export async function GET() {
       recentPrintJobsResult.error,
       auditEventsResult.error,
       profileResult.error,
+      activeEventResult.error,
+      printsTodayResult.error,
+      reprintsTodayResult.error,
+      galleryViewsTodayResult.error,
+      queueWaitingResult.error,
+      queuePrintingResult.error,
+      queueCompletedResult.error,
+      queueFailedResult.error,
     ].filter(Boolean);
 
     if (queryErrors.length > 0) {
@@ -230,7 +306,7 @@ export async function GET() {
       sessionTokensResult,
       relatedSessionsResult,
       tenantResult,
-      eventResult,
+      activeEventStationCountResult,
     ] = await Promise.all([
       supabase
         .from("public_tokens")
@@ -248,21 +324,20 @@ export async function GET() {
             .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
       supabase
-        .from("events")
-        .select("name")
-        .eq("is_active", true)
-        .lte("start_date", nowIso)
-        .gte("end_date", nowIso)
-        .order("start_date", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .from("stations")
+        .select("id", { count: "exact", head: true })
+        .not("last_seen_at", "is", null)
+        .gte(
+          "last_seen_at",
+          new Date(now.getTime() - SYSTEM_DEFAULTS.HEARTBEAT_TIMEOUT_MS).toISOString(),
+        ),
     ]);
 
     const relatedQueryErrors = [
       sessionTokensResult.error,
       relatedSessionsResult.error,
       tenantResult.error,
-      eventResult.error,
+      activeEventStationCountResult.error,
     ].filter(Boolean);
 
     if (relatedQueryErrors.length > 0) {
@@ -285,7 +360,16 @@ export async function GET() {
     const relatedSessions = (relatedSessionsResult.data ??
       []) as unknown as DashboardRelatedSession[];
     const tenant = tenantResult.data as unknown as { name: string } | null;
-    const activeEvent = eventResult.data as unknown as { name: string } | null;
+    const activeEvent = activeEventResult.data as unknown as {
+      id: string;
+      name: string;
+      code: string;
+      description: string | null;
+      start_date: string;
+      end_date: string;
+      is_active: boolean;
+      retention_days: number;
+    } | null;
     const auditEvents = (auditEventsResult.data ??
       []) as unknown as DashboardAuditEvent[];
     const sessionCodes = new Map(
@@ -324,10 +408,108 @@ export async function GET() {
     const issuedTokens = issuedTokensResult.count ?? 0;
     const openedTokens = openedTokensResult.count ?? 0;
 
+    const alerts: DashboardAlert[] = [];
+
+    for (const station of stations) {
+      const camera = station.camera_id
+        ? deviceById.get(station.camera_id)
+        : null;
+      const printer = station.printer_id
+        ? deviceById.get(station.printer_id)
+        : null;
+
+      if (station.status === "OFFLINE" || !hasFreshHeartbeat(station.last_seen_at)) {
+        alerts.push({
+          id: `station-offline-${station.id}`,
+          severity: "critical",
+          title: `${station.name} offline`,
+          message:
+            "Station has not reported a heartbeat recently. Check the agent and network.",
+          actionLabel: "Open Station",
+          actionHref: `/dashboard/stations`,
+        });
+      }
+
+      if (camera && camera.status !== "ONLINE" && camera.status !== "READY") {
+        alerts.push({
+          id: `camera-${station.id}`,
+          severity: "warning",
+          title: `${station.name} camera ${camera.status.toLowerCase()}`,
+          message: `${camera.name} is not ready. Reconnect the camera before the next session.`,
+          actionLabel: "Diagnose",
+          actionHref: `/dashboard/cameras`,
+        });
+      }
+
+      if (printer && printer.status === "PAPER_OUT") {
+        alerts.push({
+          id: `printer-paper-${station.id}`,
+          severity: "warning",
+          title: `${printer.name} paper low`,
+          message: "Printer is out of paper or ribbon. Refill before the queue runs dry.",
+          actionLabel: "Open Printers",
+          actionHref: `/dashboard/printers`,
+        });
+      } else if (printer && printer.status !== "READY" && printer.status !== "ONLINE" && printer.status !== "PRINTING") {
+        alerts.push({
+          id: `printer-${station.id}`,
+          severity: "warning",
+          title: `${printer.name} ${printer.status.toLowerCase()}`,
+          message: "Printer is not ready. Check power, connection, and consumables.",
+          actionLabel: "Diagnose",
+          actionHref: `/dashboard/printers`,
+        });
+      }
+    }
+
+    const failedPrintJobs = recentPrintJobs.filter(
+      (job) => job.status === "FAILED",
+    );
+    for (const job of failedPrintJobs) {
+      alerts.push({
+        id: `print-failed-${job.id}`,
+        severity: "critical",
+        title: "Print failed",
+        message:
+          job.error_message ||
+          `Print job for session ${sessionCodes.get(job.session_id) || job.id.slice(0, 8)} failed. Retry from Print Center.`,
+        actionLabel: "Open Print Center",
+        actionHref: `/dashboard/print-queue`,
+      });
+    }
+
+    const printQueue = {
+      waiting: queueWaitingResult.count ?? 0,
+      printing: queuePrintingResult.count ?? 0,
+      completed: queueCompletedResult.count ?? 0,
+      failed: queueFailedResult.count ?? 0,
+    };
+
     return NextResponse.json({
       generatedAt: nowIso,
       tenantName: tenant?.name ?? null,
       activeEventName: activeEvent?.name ?? null,
+      activeEvent: activeEvent
+        ? {
+            id: activeEvent.id,
+            name: activeEvent.name,
+            code: activeEvent.code,
+            description: activeEvent.description,
+            startDate: activeEvent.start_date,
+            endDate: activeEvent.end_date,
+            isActive: activeEvent.is_active,
+            retentionDays: activeEvent.retention_days,
+            stationCount: stations.filter(
+              (station) => station.event_id === activeEvent.id,
+            ).length,
+            readyStationCount: stations.filter(
+              (station) =>
+                station.event_id === activeEvent.id &&
+                ACTIVE_STATION_STATUSES.has(station.status) &&
+                hasFreshHeartbeat(station.last_seen_at),
+            ).length,
+          }
+        : null,
       metrics: {
         activeStations: activeStationCount,
         totalStations: stations.length,
@@ -345,6 +527,15 @@ export async function GET() {
             ? Math.round((openedTokens / issuedTokens) * 100)
             : null,
       },
+      today: {
+        sessions: sessionsToday,
+        prints: printsTodayResult.count ?? 0,
+        reprints: reprintsTodayResult.count ?? 0,
+        galleryViews: galleryViewsTodayResult.count ?? 0,
+        revenue: null,
+      },
+      printQueue,
+      alerts,
       stations: stations.map((station) => {
         const camera = station.camera_id
           ? deviceById.get(station.camera_id)
@@ -358,7 +549,7 @@ export async function GET() {
           name: station.name,
           status: station.status,
           agentVersion: station.agent_version,
-          lastSeenAt: station.last_seen_at,
+          lastSeenAt: formatDateTime(station.last_seen_at),
           heartbeatCurrent: hasFreshHeartbeat(station.last_seen_at),
           camera: camera
             ? { name: camera.name, model: camera.model, status: camera.status }
