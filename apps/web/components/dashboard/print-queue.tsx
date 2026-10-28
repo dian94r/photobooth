@@ -53,9 +53,20 @@ export function PrintQueue({ jobs, queue }: PrintQueueProps) {
       </div>
 
       {jobs.length === 0 ? (
-        <p className="py-6 text-center text-sm text-foreground-muted">
-          Tidak ada print job terbaru.
-        </p>
+        <div className="py-6 text-center">
+          <p className="text-sm text-foreground-muted">
+            Tidak ada print job terbaru.
+          </p>
+          <p className="mt-2 text-xs text-foreground-muted">
+            Complete a booth session to create a print job.
+          </p>
+          <Link
+            href="/dashboard/stations"
+            className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
+          >
+            Start a Session
+          </Link>
+        </div>
       ) : (
         <ul className="space-y-2">
           {jobs.slice(0, 5).map((job) => (

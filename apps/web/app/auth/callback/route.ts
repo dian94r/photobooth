@@ -5,7 +5,8 @@ import { createAdminClient } from '@/lib/supabase/server';
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
-  const next = requestUrl.searchParams.get('next') ?? '/dashboard';
+  const requestedNext = requestUrl.searchParams.get('next') ?? '/dashboard';
+  const next = requestedNext.startsWith('/') && !requestedNext.startsWith('//') && !requestedNext.includes('://') ? requestedNext : '/dashboard';
   const error_description = requestUrl.searchParams.get('error_description');
 
   if (error_description) {
@@ -30,27 +31,7 @@ export async function GET(request: Request) {
         .eq('user_id', user.id)
         .single();
         
-      if (!existingProfile) {
-        // Find default tenant or Luminary Studio
-        const { data: defaultTenant } = await adminClient
-          .from('tenants')
-          .select('id')
-          .eq('name', 'Luminary Studio Experience') // Our seeded tenant
-          .single();
-          
-        if (defaultTenant) {
-          const email = user.email || '';
-          const fullName = user.user_metadata?.full_name || email.split('@')[0] || 'User';
-          
-          await adminClient.from('profiles').insert({
-            tenant_id: defaultTenant.id,
-            user_id: user.id,
-            email: email,
-            full_name: fullName,
-            role: 'USER' // Default to USER role for self-registration
-          });
-        }
-      }
+      if (!existingProfile) return NextResponse.redirect(`${requestUrl.origin}/login?error=${encodeURIComponent('Account is not provisioned for a tenant')}`);
       
       return NextResponse.redirect(`${requestUrl.origin}${next}`);
     }

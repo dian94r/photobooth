@@ -5,7 +5,7 @@
 INSERT INTO tenants (id, name, slug, logo_url, is_active, retention_days, plan_tier)
 VALUES (
   '11111111-1111-1111-1111-111111111111',
-  'Luminary Studio Experience',
+  'Quincy Studio',
   'luminary-studio',
   'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=150',
   TRUE,

@@ -43,7 +43,7 @@ export function Alerts({ alerts }: AlertsProps) {
         <div className="flex items-center gap-3 rounded-xl border border-success/20 bg-success/5 px-4 py-4">
           <CheckCircle2 className="h-5 w-5 text-success" />
           <p className="text-sm text-foreground-secondary">
-            Semua sistem berjalan normal. Tidak ada masalah aktif.
+             No recorded alerts. Camera and printer readiness has not been verified.
           </p>
         </div>
       ) : (

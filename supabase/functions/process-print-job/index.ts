@@ -41,79 +41,46 @@ serve(async (req) => {
       );
     }
 
-    // Use service role for the actual DB operations
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
-
     const {
-      tenant_id,
       session_id,
       station_id,
       printer_id,
+      photo_id,
       idempotency_key,
       copies = 1,
-      image_url
+      image_url,
+      reason,
     } = await req.json();
 
-    if (!idempotency_key || !session_id || !tenant_id) {
+    if (!idempotency_key || !session_id || !station_id || !printer_id || !photo_id || !image_url) {
       return new Response(JSON.stringify({ error: 'Missing required print parameters' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
 
-    // 1. Check idempotency: If this key has already been created, return existing job without re-printing
-    const { data: existingJob } = await supabaseClient
-      .from('print_jobs')
-      .select('*')
-      .eq('tenant_id', tenant_id)
-      .eq('idempotency_key', idempotency_key)
-      .single();
-
-    if (existingJob) {
-      return new Response(JSON.stringify({
-        message: 'Idempotent request: print job already recorded',
-        print_job: existingJob
-      }), {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
-
-    // 2. Insert new print job
-    const { data: newJob, error: insertError } = await supabaseClient
-      .from('print_jobs')
-      .insert({
-        tenant_id,
+    // Keep this legacy endpoint on the same user-context authority as the web API.
+    // Never accept tenant_id or insert service-role rows from a browser request.
+    const { data: newJob, error: insertError } = await userClient.rpc('operational_mutation', {
+      p_operation: 'create',
+      p_entity: 'print_jobs',
+      p_id: null,
+      p_payload: {
         session_id,
         station_id,
-        printer_id: printer_id || 'default_printer',
-        idempotency_key,
-        status: 'QUEUED',
+        printer_id,
+        photo_id,
         copies,
         image_url,
-        retries: 0
-      })
-      .select()
-      .single();
+        reason,
+        idempotency_key,
+      },
+    });
 
     if (insertError) throw insertError;
 
-    // 3. Write to audit log
-    await supabaseClient.from('audit_logs').insert({
-      tenant_id,
-      actor_id: user.id,
-      actor_email: user.email,
-      action: 'PRINT_JOB_QUEUED',
-      entity_type: 'PRINT_JOB',
-      entity_id: newJob.id,
-      payload: { session_id, station_id, copies, idempotency_key }
-    });
-
     return new Response(JSON.stringify({ success: true, print_job: newJob }), {
-      status: 201,
+      status: 202,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
   } catch (error) {

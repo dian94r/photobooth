@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { SYSTEM_DEFAULTS } from "@photobooth/shared";
 import type { Database } from "@photobooth/database";
-import { requireAuth } from "@/lib/supabase/server";
-
-const ACTIVE_STATION_STATUSES = new Set(["ONLINE", "READY", "BUSY"]);
+import { apiError, requireOperations, stationStatus } from "@/lib/backend/operations";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +73,14 @@ function formatDateTime(value: string | null | undefined): string | null {
 
 export async function GET() {
   try {
-    const { supabase, user } = await requireAuth();
+    const context = await requireOperations();
+    const { supabase, user, tenantId } = context;
+    let allowedStationIds: Set<string> | null = null;
+    if (context.role === 'OPERATOR') {
+      const assignments = await (supabase as any).from('operator_assignments').select('station_id').eq('tenant_id', tenantId).eq('profile_id', context.entitlements.profileId).eq('active', true);
+      if (assignments.error) return NextResponse.json({ error: 'Unable to load dashboard data.' }, { status: 500 });
+      allowedStationIds = new Set((assignments.data ?? []).map((row: { station_id: string }) => row.station_id));
+    }
     const now = new Date();
     const nowIso = now.toISOString();
     const todayStart = new Date(
@@ -114,16 +119,19 @@ export async function GET() {
         .select(
           "id, name, status, camera_id, printer_id, agent_version, last_seen_at, event_id",
         )
+        .eq("tenant_id", tenantId)
         .order("name", { ascending: true }),
-      supabase.from("devices").select("id, device_type, name, model, status"),
+      supabase.from("devices").select("id, device_type, name, model, status").eq("tenant_id", tenantId),
       supabase
         .from("sessions")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .gte("created_at", todayStart.toISOString())
         .lt("created_at", tomorrowStart.toISOString()),
       supabase
         .from("sessions")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .gte("created_at", yesterdayStart.toISOString())
         .lt("created_at", todayStart.toISOString()),
       supabase
@@ -131,44 +139,53 @@ export async function GET() {
         .select(
           "id, session_code, customer_name, status, station_id, created_at",
         )
+        .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false })
         .limit(5),
       supabase
         .from("print_jobs")
         .select("copies")
+        .eq("tenant_id", tenantId)
         .eq("status", "PRINTED")
         .order("created_at", { ascending: true })
         .range(0, 999),
       supabase
         .from("audit_logs")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .eq("action", "REPRINT"),
       supabase
         .from("public_tokens")
-        .select("id", { count: "exact", head: true }),
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId),
       supabase
         .from("public_tokens")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .gt("access_count", 0),
       supabase
         .from("audit_logs")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .eq("action", "GALLERY_DOWNLOAD"),
       supabase
         .from("print_jobs")
         .select(
           "id, session_id, station_id, printer_id, status, copies, retries, error_message, created_at, updated_at",
         )
+        .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false })
         .limit(8),
       supabase
         .from("audit_logs")
         .select("id, action, entity_type, entity_id, actor_email, created_at")
+        .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false })
         .limit(5),
       supabase
         .from("profiles")
         .select("tenant_id")
+        .eq("tenant_id", tenantId)
         .eq("user_id", user.id)
         .maybeSingle(),
       supabase
@@ -176,43 +193,51 @@ export async function GET() {
         .select(
           "id, name, code, description, start_date, end_date, is_active, retention_days",
         )
+        .eq("tenant_id", tenantId)
         .eq("is_active", true)
         .order("start_date", { ascending: false })
         .limit(1)
         .maybeSingle(),
       supabase
         .from("print_jobs")
-        .select("id", { count: "exact", head: true })
+        .select("copies")
+        .eq("tenant_id", tenantId)
         .eq("status", "PRINTED")
         .gte("created_at", todayStart.toISOString())
         .lt("created_at", tomorrowStart.toISOString()),
       supabase
         .from("audit_logs")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .eq("action", "REPRINT")
         .gte("created_at", todayStart.toISOString())
         .lt("created_at", tomorrowStart.toISOString()),
       supabase
         .from("audit_logs")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .eq("action", "GALLERY_DOWNLOAD")
         .gte("created_at", todayStart.toISOString())
         .lt("created_at", tomorrowStart.toISOString()),
       supabase
         .from("print_jobs")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .in("status", ["QUEUED", "PROCESSING", "RETRYING"]),
       supabase
         .from("print_jobs")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .eq("status", "PRINTING"),
       supabase
         .from("print_jobs")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .eq("status", "PRINTED"),
       supabase
         .from("print_jobs")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .eq("status", "FAILED"),
     ]);
 
@@ -265,6 +290,7 @@ export async function GET() {
       const { data: nextPage, error: nextPageError } = await supabase
         .from("print_jobs")
         .select("copies")
+        .eq("tenant_id", tenantId)
         .eq("status", "PRINTED")
         .order("created_at", { ascending: true })
         .range(printOffset, printOffset + printPageSize - 1);
@@ -288,13 +314,15 @@ export async function GET() {
       printOffset += printedCopies.length;
     }
 
-    const stations = (stationsResult.data ??
-      []) as unknown as DashboardStation[];
-    const devices = (devicesResult.data ?? []) as unknown as DashboardDevice[];
-    const recentSessions = (recentSessionsResult.data ??
-      []) as unknown as DashboardSession[];
-    const recentPrintJobs = (recentPrintJobsResult.data ??
-      []) as unknown as DashboardPrintJob[];
+    const stations = ((stationsResult.data ?? []) as DashboardStation[]).filter(station => !allowedStationIds || allowedStationIds.has(station.id)).map(stationStatus);
+    const devices = ((devicesResult.data ?? []) as DashboardDevice[]).map(device => {
+      const linked = stations.filter(station => (device.device_type === 'CAMERA' ? station.camera_id : station.printer_id) === device.id);
+      const anyHeartbeat = linked.some(station => !!station.last_seen_at);
+      const fresh = linked.some(station => station.status !== 'OFFLINE');
+      return { ...device, status: anyHeartbeat && !fresh ? 'OFFLINE' : 'UNKNOWN' };
+    });
+    const recentSessions = ((recentSessionsResult.data ?? []) as unknown as DashboardSession[]).filter(session => !allowedStationIds || allowedStationIds.has(session.station_id));
+    const recentPrintJobs = ((recentPrintJobsResult.data ?? []) as unknown as DashboardPrintJob[]).filter(job => !allowedStationIds || allowedStationIds.has(job.station_id));
     const profile = profileResult.data as unknown as {
       tenant_id: string;
     } | null;
@@ -311,10 +339,12 @@ export async function GET() {
       supabase
         .from("public_tokens")
         .select("session_id, access_count")
+        .eq("tenant_id", tenantId)
         .in("session_id", relatedSessionIds),
       supabase
         .from("sessions")
         .select("id, session_code")
+        .eq("tenant_id", tenantId)
         .in("id", printSessionIds),
       profile?.tenant_id
         ? supabase
@@ -326,6 +356,7 @@ export async function GET() {
       supabase
         .from("stations")
         .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId)
         .not("last_seen_at", "is", null)
         .gte(
           "last_seen_at",
@@ -370,8 +401,7 @@ export async function GET() {
       is_active: boolean;
       retention_days: number;
     } | null;
-    const auditEvents = (auditEventsResult.data ??
-      []) as unknown as DashboardAuditEvent[];
+    const auditEvents = context.role === 'OPERATOR' ? [] : (auditEventsResult.data ?? []) as unknown as DashboardAuditEvent[];
     const sessionCodes = new Map(
       relatedSessions.map((session) => [session.id, session.session_code]),
     );
@@ -400,10 +430,11 @@ export async function GET() {
     ).length;
     const activeStationCount = stations.filter(
       (station) =>
-        ACTIVE_STATION_STATUSES.has(station.status) &&
+        station.status === 'READY' &&
         hasFreshHeartbeat(station.last_seen_at),
     ).length;
     const sessionsToday = sessionsTodayResult.count ?? 0;
+    const printsToday = (printsTodayResult.data ?? []).reduce((total, job) => total + (job.copies ?? 0), 0);
     const sessionsYesterday = sessionsYesterdayResult.count ?? 0;
     const issuedTokens = issuedTokensResult.count ?? 0;
     const openedTokens = openedTokensResult.count ?? 0;
@@ -505,7 +536,7 @@ export async function GET() {
             readyStationCount: stations.filter(
               (station) =>
                 station.event_id === activeEvent.id &&
-                ACTIVE_STATION_STATUSES.has(station.status) &&
+                station.status === 'READY' &&
                 hasFreshHeartbeat(station.last_seen_at),
             ).length,
           }
@@ -529,7 +560,7 @@ export async function GET() {
       },
       today: {
         sessions: sessionsToday,
-        prints: printsTodayResult.count ?? 0,
+        prints: printsToday,
         reprints: reprintsTodayResult.count ?? 0,
         galleryViews: galleryViewsTodayResult.count ?? 0,
         revenue: null,
@@ -597,13 +628,6 @@ export async function GET() {
       })),
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    console.error("[GET /api/dashboard] Unexpected error:", error);
-    return NextResponse.json(
-      { error: "Unable to load dashboard data." },
-      { status: 500 },
-    );
+    return apiError(error);
   }
 }

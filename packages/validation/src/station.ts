@@ -4,10 +4,11 @@ import { StationState } from '@photobooth/shared';
 export const createStationSchema = z.object({
   event_id: z.string().uuid(),
   name: z.string().min(2).max(100),
-  status: z.nativeEnum(StationState).default(StationState.OFFLINE),
-  camera_id: z.string().optional(),
-  printer_id: z.string().optional()
-});
+  camera_id: z.string().uuid().nullable().optional(),
+  printer_id: z.string().uuid().nullable().optional()
+}).strict();
+
+export const updateStationSchema = createStationSchema.partial().refine(value => Object.keys(value).length > 0, 'Provide at least one field');
 
 export const stationHeartbeatSchema = z.object({
   station_id: z.string(),

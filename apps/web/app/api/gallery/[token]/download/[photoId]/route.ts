@@ -1,123 +1,25 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@photobooth/database";
-import { createAdminClient } from "@/lib/supabase/server";
+import { apiError, ApiError, checkDb, uuid } from '@/lib/backend/operations';
+import { requireGallery } from '@/lib/backend/gallery';
 
-export async function GET(
-  _request: Request,
-  { params }: { params: { token: string; photoId: string } },
-) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return NextResponse.json(
-      { error: "Gallery download is not configured." },
-      { status: 500 },
-    );
-  }
-
-  const visitorClient = createClient<Database>(supabaseUrl, supabaseAnonKey, {
-    auth: { persistSession: false },
-  });
-
+export async function GET(_req: Request, { params }: { params: { token: string; photoId: string } }) {
   try {
-    const { data: token, error: tokenError } = await visitorClient
-      .from("public_tokens")
-      .select("id, tenant_id, session_id, expires_at, is_revoked")
-      .eq("token", params.token)
-      .maybeSingle();
-
-    if (
-      tokenError ||
-      !token ||
-      token.is_revoked ||
-      new Date(token.expires_at) <= new Date()
-    ) {
-      return NextResponse.json(
-        { error: "Gallery not found or token is expired." },
-        { status: 404 },
-      );
-    }
-
-    const { data: photo, error: photoError } = await visitorClient
-      .from("photos")
-      .select("id, session_id, storage_path, file_name, mime_type")
-      .eq("id", params.photoId)
-      .eq("session_id", token.session_id)
-      .eq("asset_type", "FINAL")
-      .eq("is_confirmed", true)
-      .maybeSingle();
-
-    if (photoError || !photo) {
-      return NextResponse.json({ error: "Photo not found." }, { status: 404 });
-    }
-
-    const { data: signedFile, error: signedUrlError } =
-      await visitorClient.storage
-        .from(
-          process.env.NEXT_PUBLIC_STORAGE_FINAL_BUCKET || "photobooth-final",
-        )
-        .createSignedUrl(photo.storage_path, 300);
-
-    if (signedUrlError || !signedFile?.signedUrl) {
-      console.error(
-        "[GET /api/gallery/download] Signed URL failed:",
-        signedUrlError?.message,
-      );
-      return NextResponse.json(
-        { error: "Unable to prepare the photo download." },
-        { status: 500 },
-      );
-    }
-
-    const fileResponse = await fetch(signedFile.signedUrl, {
-      cache: "no-store",
-    });
-    if (!fileResponse.ok || !fileResponse.body) {
-      return NextResponse.json(
-        { error: "Unable to retrieve the photo file." },
-        { status: 502 },
-      );
-    }
-
-    const adminClient = createAdminClient();
-    const { error: auditError } = await adminClient.from("audit_logs").insert({
-      tenant_id: token.tenant_id,
-      action: "GALLERY_DOWNLOAD",
-      entity_type: "PHOTO",
-      entity_id: photo.id,
-      payload: {
-        session_id: token.session_id,
-        token_id: token.id,
-        file_name: photo.file_name,
-      },
-    });
-
-    if (auditError) {
-      console.error(
-        "[GET /api/gallery/download] Audit insert failed:",
-        auditError.message,
-      );
-      return NextResponse.json(
-        { error: "Unable to record the photo download." },
-        { status: 500 },
-      );
-    }
-
-    const safeFileName = photo.file_name.replace(/[\r\n"]/g, "_");
-    return new Response(fileResponse.body, {
-      headers: {
-        "Content-Type": photo.mime_type || "application/octet-stream",
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(safeFileName)}`,
-        "Cache-Control": "private, no-store",
-      },
-    });
-  } catch (error) {
-    console.error("[GET /api/gallery/download] Unexpected error:", error);
-    return NextResponse.json(
-      { error: "Unable to download the photo." },
-      { status: 500 },
-    );
-  }
+    const { supabase, link } = await requireGallery(params.token);
+    const result = await supabase.from('photos').select('id,storage_path,file_name,mime_type')
+      .eq('tenant_id', link.tenant_id).eq('session_id', link.session_id).eq('id', uuid.parse(params.photoId)).eq('asset_type', 'FINAL').eq('is_confirmed', true).maybeSingle();
+    checkDb(result.error);
+    if (!result.data) throw new ApiError('Photo not found', 404);
+    const photo = result.data;
+    const signed = await supabase.storage.from(process.env.NEXT_PUBLIC_STORAGE_FINAL_BUCKET || 'photobooth-final').createSignedUrl(photo.storage_path, 300);
+    checkDb(signed.error);
+    if (!signed.data?.signedUrl) throw new ApiError('Photo is unavailable', 502);
+    const file = await fetch(signed.data.signedUrl, { cache: 'no-store' });
+    if (!file.ok || !file.body) throw new ApiError('Unable to retrieve photo', 502);
+    const audit = await supabase.rpc('public_gallery_access', { p_token: params.token,p_photo_id: photo.id });
+    if (audit.error) { await file.body.cancel(); checkDb(audit.error); }
+    return new Response(file.body, { headers: {
+      'Content-Type': photo.mime_type || 'application/octet-stream',
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(photo.file_name.replace(/[\r\n"]/g, '_'))}`,
+      'Cache-Control': 'private, no-store',
+    } });
+  } catch (error) { return apiError(error); }
 }

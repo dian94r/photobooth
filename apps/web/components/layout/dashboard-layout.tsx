@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ToastProvider } from '@/components/ui/toast';
 import { MobileHeader, MobileSidebar, Sidebar } from '@/components/layout/sidebar';
 import { DashboardHeader } from '@/components/layout/user-avatar';
 import { UserRole } from '@photobooth/shared';
@@ -70,7 +71,9 @@ export function DashboardLayout({
               activeEventName={activeEventName ?? null}
               activeEventStatus={activeEventName ? 'ACTIVE' : 'NO_EVENT'}
             />
-            {children}
+            <ToastProvider>
+              {children}
+            </ToastProvider>
           </div>
         </main>
       </div>

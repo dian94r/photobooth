@@ -32,9 +32,13 @@ const FAQS = [
 
 function FAQItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
+  const answerId = `faq-${q.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
     <div className="border-b border-border last:border-0">
       <button
+         type="button"
+         aria-expanded={open}
+         aria-controls={answerId}
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-start justify-between gap-4 py-5 text-left group"
       >
@@ -47,7 +51,7 @@ function FAQItem({ q, a }: { q: string; a: string }) {
         />
       </button>
       {open && (
-        <p className="text-sm text-foreground-secondary leading-relaxed pb-5">
+        <p id={answerId} role="region" className="text-sm text-foreground-secondary leading-relaxed pb-5">
           {a}
         </p>
       )}

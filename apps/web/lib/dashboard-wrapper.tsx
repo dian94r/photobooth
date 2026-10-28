@@ -32,9 +32,13 @@ export async function DashboardWrapper({ children }: DashboardWrapperProps) {
     ? getUserRole(profile.role)
     : role;
 
-  const { data: tenant }: any = await supabase.from('tenants').select('name').eq('id', profile?.tenant_id || '11111111-1111-1111-1111-111111111111').maybeSingle();
+  const { data: tenant }: any = profile?.tenant_id
+    ? await supabase.from('tenants').select('name').eq('id', profile.tenant_id).maybeSingle()
+    : { data: null };
 
-  const { data: activeEvent }: any = await supabase.from('events').select('name').eq('is_active', true).order('start_date', { ascending: false }).limit(1).maybeSingle();
+  const { data: activeEvent }: any = profile?.tenant_id
+    ? await supabase.from('events').select('name').eq('tenant_id', profile.tenant_id).eq('is_active', true).lte('start_date', new Date().toISOString()).gt('end_date', new Date().toISOString()).order('start_date', { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
 
   return (
     <DashboardLayout

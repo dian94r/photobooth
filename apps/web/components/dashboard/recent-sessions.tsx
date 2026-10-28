@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Image } from 'lucide-react';
+import { Image as ImageIcon } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { formatRelativeTime } from '@/lib/format';
@@ -25,9 +25,17 @@ export function RecentSessions({ sessions }: RecentSessionsProps) {
       </CardHeader>
 
       {sessions.length === 0 ? (
-        <p className="py-10 text-center text-sm text-foreground-muted">
-          Belum ada sesi.
-        </p>
+        <div className="py-10 text-center">
+          <p className="text-sm text-foreground-muted">
+            Belum ada sesi.
+          </p>
+          <Link
+            href="/dashboard/stations"
+            className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
+          >
+            Start a Session
+          </Link>
+        </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -59,7 +67,7 @@ export function RecentSessions({ sessions }: RecentSessionsProps) {
                   </td>
                   <td className="py-3 pr-4">
                     <span className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary">
-                      <Image className="h-3.5 w-3.5" />
+                      <ImageIcon className="h-3.5 w-3.5" />
                       {session.galleryOpened
                         ? 'Opened'
                         : session.galleryTokenIssued

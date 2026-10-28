@@ -1,49 +1,40 @@
-import { NextResponse } from "next/server";
-import { createServerClient, requireAuth } from "@/lib/supabase/server";
-import { createEventSchema } from "@photobooth/validation";
+import { NextResponse } from 'next/server';
+import { createEventSchema, z } from '@photobooth/validation';
+import { apiError, checkDb, mutate, requireOperations } from '@/lib/backend/operations';
 
-export async function GET() {
+const eventQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  page_size: z.coerce.number().int().min(1).max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  search: z.string().trim().max(100).optional(),
+  is_active: z.enum(['true', 'false']).optional(),
+}).strict();
+
+export async function GET(req: Request) {
   try {
-    const { supabase } = await requireAuth();
-    const { data, error } = await supabase
-      .from("events")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    const { supabase, tenantId } = await requireOperations();
+    const params = new URL(req.url).searchParams;
+    // Existing dashboard callers use the unpaginated response; selectors opt in.
+    if (params.size === 0) {
+      const { data, error } = await supabase.from('events').select('*').eq('tenant_id', tenantId).order('created_at', { ascending: false });
+      checkDb(error);
+      return NextResponse.json({ events: data });
     }
-    return NextResponse.json({ events: data });
-  } catch (err) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+    const filters = eventQuerySchema.parse(Object.fromEntries(params));
+    const pageSize = filters.page_size ?? filters.limit ?? 25;
+    let query = supabase.from('events').select('*', { count: 'exact' }).eq('tenant_id', tenantId);
+    if (filters.search) query = query.ilike('name', `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`);
+    if (filters.is_active) query = query.eq('is_active', filters.is_active === 'true');
+    const { data, error, count } = await query.order('created_at', { ascending: false }).order('id').range((filters.page - 1) * pageSize, filters.page * pageSize - 1);
+    checkDb(error);
+    return NextResponse.json({ events: data ?? [], total: count ?? 0, page: filters.page, page_size: pageSize, limit: pageSize });
+  } catch (error) { return apiError(error); }
 }
 
 export async function POST(req: Request) {
   try {
-    await requireAuth();
-    const body = await req.json();
-    const validated = createEventSchema.parse(body);
-
-    const supabase = createServerClient();
-    const { data, error } = await supabase
-      .from("events")
-      .insert({
-        ...validated,
-        tenant_id: "11111111-1111-1111-1111-111111111111", // Demo tenant
-      } as any)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return NextResponse.json({ event: data }, { status: 201 });
-  } catch (err) {
-    if ((err as Error).message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    return NextResponse.json(
-      { error: (err as Error).message },
-      { status: 400 },
-    );
-  }
+    await requireOperations();
+    const body = createEventSchema.parse(await req.json());
+    return NextResponse.json({ event: await mutate('create', 'events', null, body) }, { status: 201 });
+  } catch (error) { return apiError(error); }
 }

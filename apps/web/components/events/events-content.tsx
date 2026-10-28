@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/format';
+import { createEventSchema } from '@photobooth/validation';
 
 interface EventRow {
   id: string;
@@ -30,13 +31,13 @@ function eventStatus(event: EventRow): string {
   const now = Date.now();
   const start = new Date(event.start_date).getTime();
   const end = new Date(event.end_date).getTime();
-  if (!event.is_active) return 'CANCELLED';
-  if (now < start) return 'QUEUED';
+  if (!event.is_active) return 'INACTIVE';
+  if (now < start) return 'SCHEDULED';
   if (now > end) return 'COMPLETED';
-  return 'READY';
+  return 'ACTIVE';
 }
 
-export function EventsContent() {
+export function EventsContent({ canManage = false }: { canManage?: boolean }) {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -90,10 +91,10 @@ export function EventsContent() {
             Kelola event photobooth Anda.
           </p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>
+        {canManage && <Button onClick={() => setDialogOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />
           Create Event
-        </Button>
+        </Button>}
       </div>
 
       <div className="relative max-w-sm">
@@ -142,7 +143,7 @@ export function EventsContent() {
               Create your first event.
             </p>
           </div>
-          <Button onClick={() => setDialogOpen(true)}>CREATE EVENT</Button>
+          {canManage && <Button onClick={() => setDialogOpen(true)}>CREATE EVENT</Button>}
         </Card>
       )}
 
@@ -204,11 +205,11 @@ export function EventsContent() {
         </div>
       )}
 
-      <CreateEventDialog
+      {canManage && <CreateEventDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onCreated={() => setRetryKey((k) => k + 1)}
-      />
+      />}
     </div>
   );
 }
@@ -266,18 +267,11 @@ function CreateEventDialog({
 
     setSubmitting(true);
     try {
+      const payload = createEventSchema.parse({ name: name.trim(), code: code.trim().toUpperCase(), description: description.trim() || undefined, start_date: new Date(startDate).toISOString(), end_date: new Date(endDate).toISOString(), retention_days: retentionDays, is_active: true });
       const response = await fetch('/api/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          code: code.trim().toUpperCase(),
-          description: description.trim() || undefined,
-          start_date: new Date(startDate).toISOString(),
-          end_date: new Date(endDate).toISOString(),
-          retention_days: retentionDays,
-          is_active: true,
-        }),
+        body: JSON.stringify(payload),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -356,6 +350,7 @@ function CreateEventDialog({
               onChange={(e) => setStartDate(e.target.value)}
               required
             />
+            <span className="text-xs text-muted-foreground">Local time, stored as UTC</span>
           </div>
           <div>
             <Label htmlFor="event-end">End</Label>
@@ -366,6 +361,7 @@ function CreateEventDialog({
               onChange={(e) => setEndDate(e.target.value)}
               required
             />
+            <span className="text-xs text-muted-foreground">Local time, stored as UTC</span>
           </div>
         </div>
 

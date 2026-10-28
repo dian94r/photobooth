@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ActiveEventCard } from './active-event-card';
 import { TodayOverview } from './today-overview';
@@ -12,12 +13,13 @@ import { Alerts } from './alerts';
 import { RecentSessions } from './recent-sessions';
 import { QuickActions } from './quick-actions';
 import type { DashboardSummary } from './types';
+import { formatDateTime } from '@/lib/format';
 
 function DashboardSkeleton() {
   return (
     <div className="space-y-8" aria-busy="true" aria-live="polite">
       <Skeleton className="h-56 w-full" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+       <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
           <Skeleton key={i} className="h-28 w-full" />
         ))}
@@ -86,26 +88,31 @@ export function DashboardData() {
       >
         <div>
           <h2 className="font-semibold text-foreground">
-            Something went wrong
+            Data dashboard belum dapat dimuat
           </h2>
           <p className="mt-1 text-sm text-foreground-secondary">
             {error || 'Silakan coba lagi.'}
           </p>
         </div>
-        <button
+        <Button
+          variant="secondary"
           type="button"
           onClick={() => setRetryKey((key) => key + 1)}
-          className="inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-2.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-surface-muted"
+          className="gap-2"
         >
           <RefreshCw className="h-4 w-4" />
-          TRY AGAIN
-        </button>
+          Coba lagi
+        </Button>
       </Card>
     );
   }
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-6 sm:space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-foreground-muted">
+        <span>Data per {formatDateTime(data.generatedAt)}. Muat ulang untuk melihat laporan terbaru.</span>
+        <Button variant="outline" type="button" onClick={() => setRetryKey((key) => key + 1)} className="gap-2"><RefreshCw className="h-4 w-4" />Muat ulang</Button>
+      </div>
       <ActiveEventCard event={data.activeEvent} />
 
       <TodayOverview today={data.today} />

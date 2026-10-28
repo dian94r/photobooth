@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { SYSTEM_DEFAULTS } from '@photobooth/shared';
 import { Camera, Printer as PrinterIcon, ArrowRight } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { formatRelativeTime } from '@/lib/format';
 import type { DashboardStation } from './types';
 
 interface BoothStatusProps {
@@ -12,6 +13,11 @@ interface BoothStatusProps {
 }
 
 export function BoothStatus({ stations }: BoothStatusProps) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
   return (
     <Card>
       <CardHeader>
@@ -35,7 +41,10 @@ export function BoothStatus({ stations }: BoothStatusProps) {
         </div>
       ) : (
         <div className="divide-y divide-border">
-          {stations.map((station) => (
+          {stations.map((station) => {
+            const age = station.lastSeenAt ? now - Date.parse(station.lastSeenAt) : NaN;
+            const heartbeatCurrent = Number.isFinite(age) && age >= 0 && age <= SYSTEM_DEFAULTS.HEARTBEAT_TIMEOUT_MS;
+            return (
             <div
               key={station.id}
               className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
@@ -43,15 +52,15 @@ export function BoothStatus({ stations }: BoothStatusProps) {
               <div className="flex min-w-0 items-start gap-3">
                 <div
                   className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
-                    station.heartbeatCurrent ? 'bg-success' : 'bg-error'
+                    heartbeatCurrent ? 'bg-success' : 'bg-error'
                   }`}
                 />
                 <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-foreground">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="break-words font-semibold text-foreground">
                       {station.name}
                     </span>
-                    <StatusBadge status={station.status} />
+                    <StatusBadge status={heartbeatCurrent ? station.status : 'OFFLINE'} />
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-secondary">
                     <span className="inline-flex items-center gap-1.5">
@@ -60,7 +69,7 @@ export function BoothStatus({ stations }: BoothStatusProps) {
                         <>
                           {station.camera.name}
                           <span className="text-foreground-muted">
-                            ({station.camera.status})
+                             (readiness unknown)
                           </span>
                         </>
                       ) : (
@@ -73,7 +82,7 @@ export function BoothStatus({ stations }: BoothStatusProps) {
                         <>
                           {station.printer.name}
                           <span className="text-foreground-muted">
-                            ({station.printer.status})
+                             (readiness unknown)
                           </span>
                         </>
                       ) : (
@@ -82,9 +91,9 @@ export function BoothStatus({ stations }: BoothStatusProps) {
                     </span>
                   </div>
                   <div className="text-xs text-foreground-muted">
-                    {station.lastSeenAt
-                      ? `Heartbeat ${formatRelativeTime(station.lastSeenAt)}`
-                      : 'Belum ada heartbeat'}
+                    {heartbeatCurrent
+                      ? 'Laporan station tersedia'
+                      : 'Station belum melaporkan kondisi terbaru. Periksa koneksi di lokasi.'}
                   </div>
                 </div>
               </div>
@@ -97,7 +106,8 @@ export function BoothStatus({ stations }: BoothStatusProps) {
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Card>

@@ -1,6 +1,14 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Bell, Keyboard } from 'lucide-react';
 import { UserRole } from '@photobooth/shared';
 import { cn } from '@/lib/utils';
 import { LogoutButton } from '@/components/LogoutButton';
+import { useKeyboardShortcuts, ShortcutsHelp, ShortcutsTrigger } from '@/components/ui/keyboard-shortcuts';
+import { useRouter } from 'next/navigation';
 
 interface UserAvatarProps {
   name?: string;
@@ -67,6 +75,51 @@ export function DashboardHeader({
   activeEventName,
   activeEventStatus,
 }: DashboardHeaderProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [unreadCount, setUnreadCount] = useState<number | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+
+  const shortcuts = [
+    { keys: ['g', 'e'], description: 'Go to Events', action: () => router.push('/dashboard/events'), global: true },
+    { keys: ['g', 's'], description: 'Go to Sessions', action: () => router.push('/dashboard/sessions'), global: true },
+    { keys: ['g', 'p'], description: 'Go to Packages', action: () => router.push('/dashboard/packages'), global: true },
+    { keys: ['g', 'o'], description: 'Go to Orders', action: () => router.push('/dashboard/orders'), global: true },
+    { keys: ['g', 'c'], description: 'Go to Customers', action: () => router.push('/dashboard/customers'), global: true },
+    { keys: ['g', 'a'], description: 'Go to Analytics', action: () => router.push('/dashboard/analytics'), global: true },
+    { keys: ['g', 'g'], description: 'Go to Galleries', action: () => router.push('/dashboard/galleries'), global: true },
+    { keys: ['/'], description: 'Focus search', action: () => { const input = document.querySelector('input[type="search"], input[placeholder*="search" i], input[placeholder*="Cari" i]') as HTMLInputElement; input?.focus(); }, global: true },
+    { keys: ['?'], description: 'Show shortcuts help', action: () => setShowShortcuts(true), global: true },
+  ];
+
+  useKeyboardShortcuts(shortcuts);
+
+  useEffect(() => {
+    if (userRole === UserRole.USER) return;
+    let controller: AbortController | null = null;
+    function refresh() {
+      controller?.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      void fetch('/api/notifications?page_size=1', { cache: 'no-store', signal })
+        .then(async response => {
+          if (!response.ok) throw new Error('Notifications unavailable');
+          const result = await response.json();
+          if (!Number.isSafeInteger(result.unread_count) || result.unread_count < 0) throw new Error('Invalid notification count');
+          if (!signal.aborted) setUnreadCount(result.unread_count);
+        })
+        .catch(() => { if (!signal.aborted) setUnreadCount(null); });
+    }
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('notifications-updated', refresh);
+    return () => {
+      controller?.abort();
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('notifications-updated', refresh);
+    };
+  }, [pathname, userRole]);
+
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good morning';
@@ -75,12 +128,12 @@ export function DashboardHeader({
   };
 
   return (
-    <header className="mb-8 flex items-center justify-between">
+    <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div className="space-y-1">
         <h1 className="text-2xl font-bold text-foreground">
           {getGreeting()}, {userName || 'Operator'}
         </h1>
-        <div className="flex items-center gap-2 text-sm text-foreground-secondary">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-foreground-secondary">
           <span>{tenantName || 'No tenant'}</span>
           {activeEventName && (
             <>
@@ -111,6 +164,13 @@ export function DashboardHeader({
       </div>
 
       <div className="flex items-center gap-4">
+        {userRole !== UserRole.USER && (
+          <Link href="/dashboard/notifications" aria-label={unreadCount === null ? 'Notifications, unread count unavailable' : `Notifications, ${unreadCount} unread`} className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border hover:bg-surface-muted">
+            <Bell className="h-5 w-5" />
+            {unreadCount !== null && unreadCount > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          </Link>
+        )}
+        <ShortcutsTrigger shortcuts={shortcuts} onToggle={() => setShowShortcuts(true)} />
         <UserAvatar
           name={userName}
           email={userEmail}
@@ -118,6 +178,8 @@ export function DashboardHeader({
           role={userRole}
         />
       </div>
+
+      <ShortcutsHelp shortcuts={shortcuts} showHelp={showShortcuts} onClose={() => setShowShortcuts(false)} />
     </header>
   );
 }

@@ -44,11 +44,12 @@ export function Sidebar({ userRole, userName, userEmail, userAvatar, tenantName 
             <ul className="mt-2 space-y-1">
               {section.items.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                 const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
                 return (
                   <li key={item.href}>
                     <Link
-                      href={item.href}
+                       href={item.href}
+                       aria-current={isActive ? 'page' : undefined}
                       className={cn(
                         'flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all',
                         isActive
@@ -131,7 +132,7 @@ export function MobileSidebar({
     <div
       className={cn(
         'fixed inset-y-0 left-0 z-50 w-64 transform border-r border-border bg-surface-elevated shadow-xl transition-transform duration-200 ease-in-out lg:hidden',
-        open ? 'translate-x-0' : '-translate-x-full',
+         open ? 'translate-x-0' : '-translate-x-full invisible',
       )}
     >
       <div className="flex h-16 items-center justify-between border-b border-border px-4">
@@ -167,11 +168,13 @@ export function MobileSidebar({
             <ul className="mt-2 space-y-1">
               {section.items.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                 const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
                 return (
                   <li key={item.href}>
                     <Link
-                      href={item.href}
+                       href={item.href}
+                       onClick={onClose}
+                       aria-current={isActive ? 'page' : undefined}
                       className={cn(
                         'flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all',
                         isActive
@@ -201,4 +204,3 @@ export function MobileSidebar({
     </div>
   );
 }
-

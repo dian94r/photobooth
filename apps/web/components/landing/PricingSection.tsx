@@ -24,13 +24,15 @@ export function PricingSection() {
           <div className="mt-8 inline-flex items-center bg-surface border border-border rounded-xl p-1 gap-1">
             <button
               onClick={() => setBilling('monthly')}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${ billing === 'monthly' ? 'bg-accent text-foreground shadow-sm' : 'text-foreground-secondary hover:text-primary' }`}
+              aria-pressed={billing === 'monthly'}
+              className={`px-3 sm:px-4 py-2 text-sm font-medium rounded-lg transition-colors ${ billing === 'monthly' ? 'bg-primary/10 text-primary shadow-sm' : 'text-foreground-secondary hover:text-primary' }`}
             >
               Bulanan
             </button>
             <button
               onClick={() => setBilling('yearly')}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center gap-2 ${ billing === 'yearly' ? 'bg-accent text-foreground shadow-sm' : 'text-foreground-secondary hover:text-primary' }`}
+              aria-pressed={billing === 'yearly'}
+              className={`px-3 sm:px-4 py-2 text-sm font-medium rounded-lg transition-colors flex flex-wrap justify-center items-center gap-2 ${ billing === 'yearly' ? 'bg-primary/10 text-primary shadow-sm' : 'text-foreground-secondary hover:text-primary' }`}
             >
               Tahunan
               <span className="text-xs font-semibold px-1.5 py-0.5 bg-success/20 text-success rounded-md">
@@ -47,7 +49,7 @@ export function PricingSection() {
             return (
               <div
                 key={plan.id}
-                className={`relative flex flex-col rounded-2xl border p-7 transition-all ${ plan.highlighted ? 'bg-indigo-950/60 border-primary/50 shadow-xl shadow-indigo-900/20 ring-1 ring-primary/30' : 'bg-surface/60 border-border hover:border-border' }`}
+                className={`relative min-w-0 flex flex-col rounded-2xl border p-5 lg:p-7 transition-colors ${ plan.highlighted ? 'bg-primary/5 border-primary/50 shadow-xl shadow-primary/10 ring-1 ring-primary/30' : 'bg-surface/60 border-border hover:border-primary/30' }`}
               >
                 {plan.badge && (
                   <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
@@ -57,15 +59,15 @@ export function PricingSection() {
                   </div>
                 )}
 
-                <div className="mb-6">
+                <div className="mb-6 md:min-h-24">
                   <h3 className="text-lg font-bold text-foreground mb-1">{plan.name}</h3>
                   <p className="text-sm text-foreground-secondary">{plan.description}</p>
                 </div>
 
-                <div className="mb-7">
+                <div className="mb-7 md:min-h-24">
                   {price !== null ? (
-                    <div className="flex items-end gap-1">
-                      <span className="text-4xl font-extrabold text-foreground tracking-tight">
+                    <div className="flex flex-wrap items-baseline gap-1">
+                      <span className="text-3xl lg:text-4xl tabular-nums font-extrabold text-foreground tracking-tight">
                         {formatPrice(price, billing)}
                       </span>
                       <span className="text-foreground-secondary text-sm mb-1.5">/ bulan</span>
@@ -82,7 +84,7 @@ export function PricingSection() {
 
                 <Link
                   href={plan.cta.href}
-                  className={`w-full py-3 text-sm font-semibold text-center rounded-xl transition-all mb-7 ${ plan.cta.variant === 'primary' ? 'bg-primary hover:bg-primary text-white shadow-md shadow-primary/25' : 'border border-border hover:border-border text-foreground hover:text-primary' }`}
+                   className={`w-full py-3 text-sm font-semibold text-center rounded-xl transition-colors mb-7 ${ plan.cta.variant === 'primary' ? 'bg-primary hover:bg-primary-hover text-white shadow-md shadow-primary/25' : 'border border-border hover:bg-primary/5 hover:border-primary/40 text-foreground hover:text-primary' }`}
                 >
                   {plan.cta.label}
                 </Link>
@@ -109,24 +111,26 @@ export function PricingSection() {
         {/* Comparison table */}
         <div className="rounded-2xl border border-border overflow-hidden">
           <div className="bg-surface/60 px-6 py-5 border-b border-border">
-            <h3 className="text-lg font-bold text-foreground">Perbandingan Paket</h3>
+            <h3 id="pricing-comparison-title" className="text-lg font-bold text-foreground">Perbandingan Paket</h3>
+            <p id="pricing-comparison-hint" className="mt-1 text-xs text-foreground-secondary sm:hidden">Geser tabel ke samping untuk melihat semua paket.</p>
           </div>
-          <div className="overflow-x-auto">
+          <div role="region" aria-labelledby="pricing-comparison-title" aria-describedby="pricing-comparison-hint" tabIndex={0} className="overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[540px]">
+              <caption className="sr-only">Perbandingan fitur paket Starter, Professional, dan Business</caption>
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left px-6 py-4 text-sm font-medium text-foreground-secondary w-1/3">Fitur</th>
-                  <th className="text-center px-4 py-4 text-sm font-semibold text-foreground">Starter</th>
-                  <th className="text-center px-4 py-4 text-sm font-semibold text-primary bg-indigo-950/30">Professional</th>
-                  <th className="text-center px-4 py-4 text-sm font-semibold text-foreground">Business</th>
+                  <th scope="col" className="text-left px-6 py-4 text-sm font-medium text-foreground-secondary w-1/3">Fitur</th>
+                  <th scope="col" className="text-center px-4 py-4 text-sm font-semibold text-foreground">Starter</th>
+                  <th scope="col" className="text-center px-4 py-4 text-sm font-semibold text-primary bg-primary/5">Professional</th>
+                  <th scope="col" className="text-center px-4 py-4 text-sm font-semibold text-foreground">Business</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-divider/60">
                 {COMPARISON_ROWS.map((row) => (
                   <tr key={row.feature} className="hover:bg-surface/30 transition-colors">
-                    <td className="px-6 py-3.5 text-sm text-foreground">{row.feature}</td>
+                    <th scope="row" className="px-6 py-3.5 text-left text-sm font-normal text-foreground">{row.feature}</th>
                     <td className="text-center px-4 py-3.5 text-sm text-foreground-secondary">{row.starter}</td>
-                    <td className="text-center px-4 py-3.5 text-sm text-foreground bg-indigo-950/20">{row.professional}</td>
+                    <td className="text-center px-4 py-3.5 text-sm text-foreground bg-primary/5">{row.professional}</td>
                     <td className="text-center px-4 py-3.5 text-sm text-foreground-secondary">{row.business}</td>
                   </tr>
                 ))}

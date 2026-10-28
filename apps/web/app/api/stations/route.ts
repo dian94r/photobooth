@@ -1,29 +1,23 @@
 import { NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/supabase/server';
+import { createStationSchema } from '@photobooth/validation';
+import { apiError, checkDb, mutate, requireOperations, stationStatus, uuid } from '@/lib/backend/operations';
 
-/**
- * GET /api/stations
- * Protected endpoint — requires valid Supabase session.
- * Uses RLS-aware client so each tenant only sees their own stations.
- */
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const { supabase } = await requireAuth();
+    const { supabase, tenantId } = await requireOperations();
+    const eventId = new URL(req.url).searchParams.get('event_id');
+    let query = supabase.from('stations').select('*').eq('tenant_id', tenantId).order('name');
+    if (eventId) query = query.eq('event_id', uuid.parse(eventId));
+    const { data, error } = await query;
+    checkDb(error);
+    return NextResponse.json({ stations: (data ?? []).map(stationStatus) });
+  } catch (error) { return apiError(error); }
+}
 
-    const { data, error } = await supabase
-      .from('stations')
-      .select('id, name, status, event_id, agent_version, last_seen_at, created_at')
-      .order('name', { ascending: true });
-
-    if (error) {
-      console.error('[GET /api/stations] DB error:', error.message);
-      return NextResponse.json({ error: 'Failed to fetch stations.' }, { status: 500 });
-    }
-
-    return NextResponse.json({ stations: data });
-  } catch (err) {
-    // requireAuth() throws when no valid session
-    console.warn('[GET /api/stations] Unauthorized access attempt');
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+export async function POST(req: Request) {
+  try {
+    await requireOperations();
+    const body = createStationSchema.parse(await req.json());
+    return NextResponse.json({ station: await mutate('create', 'stations', null, body) }, { status: 201 });
+  } catch (error) { return apiError(error); }
 }

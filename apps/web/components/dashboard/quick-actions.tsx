@@ -5,7 +5,6 @@ import {
   CalendarPlus,
   Play,
   RotateCcw,
-  Palette,
   Building,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -30,23 +29,16 @@ const actions: QuickAction[] = [
   {
     label: 'Start Session',
     description: 'Mulai sesi photobooth',
-    href: '/dashboard/booth',
+    href: '/dashboard/stations',
     icon: Play,
     accent: 'text-success bg-success/10',
   },
   {
     label: 'Reprint',
     description: 'Cetak ulang foto sesi',
-    href: '/dashboard/print-queue',
+    href: '/dashboard/sessions',
     icon: RotateCcw,
     accent: 'text-warning bg-warning/10',
-  },
-  {
-    label: 'Add Template',
-    description: 'Tambah template baru',
-    href: '/dashboard/templates',
-    icon: Palette,
-    accent: 'text-secondary bg-secondary/10',
   },
   {
     label: 'Manage Station',
@@ -61,7 +53,7 @@ export function QuickActions() {
   return (
     <Card>
       <h2 className="mb-4 text-lg font-bold text-foreground">Quick Actions</h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {actions.map((action) => {
           const Icon = action.icon;
           return (

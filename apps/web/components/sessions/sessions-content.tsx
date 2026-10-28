@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatRelativeTime } from '@/lib/format';
+import { SessionState } from '@photobooth/shared';
 
 interface SessionRow {
   id: string;
@@ -16,8 +17,10 @@ interface SessionRow {
   customer_name: string | null;
   status: string;
   station_id: string | null;
+  event_id: string;
   created_at: string;
   stationName?: string | null;
+  events?: { name: string } | null;
 }
 
 interface StationRow {
@@ -29,47 +32,34 @@ type LoadState = 'loading' | 'loaded' | 'error' | 'empty';
 
 export function SessionsContent() {
   const [sessions, setSessions] = useState<SessionRow[]>([]);
-  const [stations, setStations] = useState<StationRow[]>([]);
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<string>('all');
   const [retryKey, setRetryKey] = useState(0);
 
-  const stationMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of stations) {
-      map.set(s.id, s.name);
-    }
-    return map;
-  }, [stations]);
-
   const loadData = useCallback(async (signal?: AbortSignal) => {
     setState('loading');
     setError(null);
     try {
-      const [sessionsRes, stationsRes] = await Promise.all([
+      const [sessionsRes, stationsRes, eventsRes] = await Promise.all([
         fetch('/api/sessions', { signal, cache: 'no-store' }),
         fetch('/api/stations', { signal, cache: 'no-store' }),
+        fetch('/api/events', { signal, cache: 'no-store' }),
       ]);
       const sessionsResult = await sessionsRes.json();
       const stationsResult = await stationsRes.json();
+      const eventsResult = await eventsRes.json();
       if (!sessionsRes.ok) {
         throw new Error(sessionsResult.error || 'Gagal memuat sessions.');
       }
-      if (!stationsRes.ok) {
-        console.warn(stationsResult.error || 'Gagal memuat stations.');
-      }
-      const rows: SessionRow[] = (sessionsResult.sessions ?? []).map(
-        (s: SessionRow) => ({
-          ...s,
-          stationName: s.station_id ? stationMap.get(s.station_id) || null : null,
-        }),
-      );
-      setStations(stationsResult.stations ?? []);
+      if (!stationsRes.ok) throw new Error(stationsResult.error || 'Gagal memuat stations.');
+      if (!eventsRes.ok) throw new Error(eventsResult.error || 'Gagal memuat events.');
+      const rows: SessionRow[] = sessionsResult.sessions ?? [];
       setSessions(
         rows.map((s: SessionRow) => ({
           ...s,
+          events: s.events || (eventsResult.events ?? []).find((event: { id: string; name: string }) => event.id === s.event_id) || null,
           stationName: s.station_id
             ? (stationsResult.stations ?? []).find((st: StationRow) => st.id === s.station_id)
                 ?.name || null
@@ -84,7 +74,7 @@ export function SessionsContent() {
       );
       setState('error');
     }
-  }, [stationMap]);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -138,12 +128,7 @@ export function SessionsContent() {
           className="flex h-10 rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground"
         >
           <option value="all">All</option>
-          <option value="active">Active</option>
-          <option value="shooting">Shooting</option>
-          <option value="processing">Processing</option>
-          <option value="printing">Printing</option>
-          <option value="completed">Completed</option>
-          <option value="failed">Failed</option>
+          {Object.values(SessionState).map((status) => <option key={status} value={status}>{status}</option>)}
         </select>
         <Button
           variant="secondary"
@@ -190,11 +175,17 @@ export function SessionsContent() {
               Mulai sesi photobooth untuk melihat data di sini.
             </p>
           </div>
+          <Link
+            href="/dashboard/stations"
+            className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-primary to-secondary px-6 py-3 text-sm font-medium text-white shadow-lg shadow-primary/25 transition hover:scale-[0.98]"
+          >
+            Start a Session
+          </Link>
         </Card>
       )}
 
       {state === 'loaded' && (
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div><p className="mb-3 text-xs text-foreground-muted">Showing {sessions.length} recently loaded sessions. Search and status filters apply to this list.</p><div className="overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-surface-muted/40">
@@ -217,7 +208,7 @@ export function SessionsContent() {
                     <td className="px-5 py-3 text-foreground-secondary">
                       {session.customer_name || 'Guest'}
                     </td>
-                    <td className="px-5 py-3 text-foreground-secondary">—</td>
+                    <td className="px-5 py-3 text-foreground-secondary">{session.events?.name || '—'}</td>
                     <td className="px-5 py-3 text-foreground-secondary">
                       {session.stationName || '—'}
                     </td>
@@ -245,7 +236,7 @@ export function SessionsContent() {
               Tidak ada sesi yang cocok dengan filter.
             </p>
           )}
-        </div>
+        </div></div>
       )}
     </div>
   );

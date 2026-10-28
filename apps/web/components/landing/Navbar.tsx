@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Camera, Menu, X } from 'lucide-react';
+import { getButtonClasses } from '@/components/ui/button';
 
 const NAV_LINKS = [
   { label: 'Fitur', href: '#features' },
@@ -21,9 +22,19 @@ export function Navbar({ isLoggedIn }: NavbarProps) {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   return (
     <header
@@ -39,7 +50,7 @@ export function Navbar({ isLoggedIn }: NavbarProps) {
         </Link>
 
         {/* Desktop nav */}
-        <ul className="hidden md:flex items-center gap-1">
+        <ul className="hidden lg:flex items-center gap-1">
           {NAV_LINKS.map((link) => (
             <li key={link.href}>
               <a
@@ -53,37 +64,24 @@ export function Navbar({ isLoggedIn }: NavbarProps) {
         </ul>
 
         {/* Desktop CTAs */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           {isLoggedIn ? (
-            <Link
-              href="/dashboard"
-              className="px-4 py-2 text-sm font-semibold bg-primary hover:bg-primary text-white rounded-lg transition-colors"
-            >
-              Dashboard
-            </Link>
+            <Link href="/dashboard" className={getButtonClasses('primary', 'sm')}>Dashboard</Link>
           ) : (
             <>
-              <Link
-                href="/login"
-                className="px-4 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors"
-              >
-                Masuk
-              </Link>
-              <Link
-                href="/register"
-                className="px-4 py-2 text-sm font-semibold bg-primary hover:bg-primary text-white rounded-lg transition-colors shadow-md shadow-primary/25"
-              >
-                Daftar Gratis
-              </Link>
+              <Link href="/login" className={getButtonClasses('ghost', 'sm')}>Masuk</Link>
+              <Link href="/register" className={getButtonClasses('primary', 'sm')}>Mulai Gratis</Link>
             </>
           )}
         </div>
 
         {/* Mobile hamburger */}
         <button
-          className="md:hidden p-2 rounded-lg text-foreground-secondary hover:text-primary hover:bg-surface/5 transition-colors"
+          className="lg:hidden p-2 rounded-lg text-foreground-secondary hover:text-primary hover:bg-surface/5 transition-colors"
           onClick={() => setMobileOpen((v) => !v)}
-          aria-label="Toggle menu"
+          aria-label={mobileOpen ? 'Tutup menu' : 'Buka menu'}
+          aria-expanded={mobileOpen}
+          aria-controls="landing-mobile-menu"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -91,7 +89,7 @@ export function Navbar({ isLoggedIn }: NavbarProps) {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="md:hidden bg-background/98 backdrop-blur-md border-t border-border/80 px-4 pb-6 pt-2">
+        <div id="landing-mobile-menu" className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto bg-background/95 backdrop-blur-md border-t border-border/80 px-4 pb-6 pt-2">
           <ul className="space-y-1 mb-4">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
@@ -107,26 +105,11 @@ export function Navbar({ isLoggedIn }: NavbarProps) {
           </ul>
           <div className="flex flex-col gap-2 pt-3 border-t border-border">
             {isLoggedIn ? (
-              <Link
-                href="/dashboard"
-                className="w-full py-2.5 text-center text-sm font-semibold bg-primary hover:bg-primary text-white rounded-lg transition-colors"
-              >
-                Dashboard
-              </Link>
+              <Link href="/dashboard" onClick={() => setMobileOpen(false)} className={getButtonClasses('primary', 'default', 'w-full')}>Dashboard</Link>
             ) : (
               <>
-                <Link
-                  href="/login"
-                  className="w-full py-2.5 text-center text-sm font-medium text-foreground hover:text-primary border border-border rounded-lg transition-colors"
-                >
-                  Masuk
-                </Link>
-                <Link
-                  href="/register"
-                  className="w-full py-2.5 text-center text-sm font-semibold bg-primary hover:bg-primary text-white rounded-lg transition-colors"
-                >
-                  Daftar Gratis
-                </Link>
+                <Link href="/login" onClick={() => setMobileOpen(false)} className={getButtonClasses('outline', 'default', 'w-full')}>Masuk</Link>
+                <Link href="/register" onClick={() => setMobileOpen(false)} className={getButtonClasses('primary', 'default', 'w-full')}>Mulai Gratis</Link>
               </>
             )}
           </div>

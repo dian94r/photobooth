@@ -193,6 +193,18 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'SYSTEM',
     items: [
       {
+        title: 'Notifications',
+        href: '/dashboard/notifications',
+        icon: Bell,
+        roles: [UserRole.PLATFORM_OWNER, UserRole.TENANT_ADMIN, UserRole.OPERATOR],
+      },
+      {
+        title: 'Audit Logs',
+        href: '/dashboard/audit-logs',
+        icon: Shield,
+        roles: [UserRole.PLATFORM_OWNER, UserRole.TENANT_ADMIN],
+      },
+      {
         title: 'Hardware',
         href: '/dashboard/hardware',
         icon: HardDrive,
@@ -225,8 +237,16 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 export function getNavSectionsForRole(role: UserRole): NavSection[] {
+  const availableRoutes = new Set([
+    '/dashboard', '/dashboard/events', '/dashboard/sessions',
+    '/dashboard/stations', '/dashboard/cameras', '/dashboard/printers',
+    '/dashboard/print-queue',
+    '/dashboard/packages', '/dashboard/orders', '/dashboard/customers',
+    '/dashboard/galleries', '/dashboard/analytics',
+     '/dashboard/notifications', '/dashboard/audit-logs', '/dashboard/operators', '/dashboard/subscription',
+  ]);
   return NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => item.roles.includes(role)),
+    items: section.items.filter((item) => availableRoutes.has(item.href) && item.roles.includes(role)),
   })).filter((section) => section.items.length > 0);
 }

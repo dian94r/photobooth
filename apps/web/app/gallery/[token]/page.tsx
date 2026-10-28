@@ -164,7 +164,7 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
                   Photo unavailable
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition p-4 flex items-end justify-between">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition p-4 flex items-end justify-between">
                 <span className="text-xs font-semibold text-foreground">
                   Shot #{i + 1}
                 </span>
@@ -192,17 +192,18 @@ export default function GalleryPage({ params }: { params: { token: string } }) {
         <div className="max-w-4xl mx-auto p-8 bg-gradient-to-r from-background/40 via-background/30 to-surface border border-primary/30 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
           <div>
             <h2 className="text-xl font-bold text-foreground">
-              Download High-Res 4×6 Strip
+               Download Confirmed Photo
             </h2>
             <p className="text-foreground-secondary text-sm mt-1">
-              Ready for printing or social sharing (300 DPI composite).
+              Download the saved FINAL photo for printing or social sharing.
             </p>
           </div>
           <a
-            href={`/api/gallery/${params.token}/strip`}
+            href={`/api/gallery/${encodeURIComponent(params.token)}/download/${encodeURIComponent(data.photos[0].id)}`}
+            download={data.photos[0].file_name}
             className="px-6 py-3.5 bg-gradient-to-r from-primary to-accent hover:from-primary hover:to-primary rounded-xl font-bold text-foreground shadow-lg shadow-primary/25 transition inline-block"
           >
-            Download Strip (JPEG)
+            Download FINAL Photo
           </a>
         </div>
       )}

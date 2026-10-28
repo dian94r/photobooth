@@ -41,52 +41,35 @@ serve(async (req) => {
       );
     }
 
-    // Use service role for the actual DB operations
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
-
-    const { session_id, tenant_id, retention_days = 7 } = await req.json();
-
-    if (!session_id || !tenant_id) {
-      return new Response(JSON.stringify({ error: 'Missing session_id or tenant_id' }), {
+    if (req.method !== 'POST') return new Response(null, { status: 405, headers: corsHeaders });
+    const input = await req.json();
+    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !['session_id','retention_days'].includes(key)) ||
+        typeof input.session_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.session_id) ||
+        (input.retention_days !== undefined && (!Number.isInteger(input.retention_days) || input.retention_days < 1 || input.retention_days > 365))) {
+      return new Response(JSON.stringify({ error: 'Invalid gallery request' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
 
-    // Generate cryptographic random token (non-sequential, 48 hex chars)
-    const randomBytes = new Uint8Array(24);
-    crypto.getRandomValues(randomBytes);
-    const token = Array.from(randomBytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    // The same audited RPC used by web APIs derives tenant/role from auth.uid().
+    // Never accept a caller tenant or use a service-role mutation connection.
+    const { data, error } = await userClient.rpc('business_mutation', {
+      p_entity: 'galleries', p_operation: 'issue', p_id: null, p_payload: input,
+    });
+    if (error) return new Response(JSON.stringify({ error: error.code === '42501' ? 'Staff access required' : 'Gallery issuance rejected' }), {
+      status: error.code === '42501' ? 403 : error.code === 'P0002' ? 404 : 409,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
 
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + retention_days);
-
-    const { data, error } = await supabaseClient
-      .from('public_tokens')
-      .insert({
-        tenant_id,
-        session_id,
-        token,
-        expires_at: expiresAt.toISOString(),
-        is_revoked: false,
-        access_count: 0
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return new Response(JSON.stringify({ token: data.token, expires_at: data.expires_at }), {
+    return new Response(JSON.stringify(data), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });
-  } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+  } catch {
+    return new Response(JSON.stringify({ error: 'Invalid request' }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 500,
+      status: 400,
     });
   }
 });

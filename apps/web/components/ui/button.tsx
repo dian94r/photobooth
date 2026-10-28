@@ -40,8 +40,9 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'default', ...props }, ref) => (
-    <button
+    ({ className, variant = 'primary', size = 'default', type = 'button', ...props }, ref) => (
+      <button
+       type={type}
       className={getButtonClasses(variant, size, className)}
       ref={ref}
       {...props}
@@ -50,4 +51,4 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = 'Button';
 
-export { Button, type ButtonVariant, type ButtonSize };
+export { Button, getButtonClasses, type ButtonVariant, type ButtonSize };

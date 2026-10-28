@@ -7,7 +7,14 @@ export const startSessionSchema = z.object({
   template_id: z.string().uuid().optional(),
   customer_name: z.string().max(100).optional(),
   customer_email: z.string().email().optional()
-});
+}).strict();
+
+export const updateSessionSchema = z.object({
+  customer_name: z.string().max(100).nullable().optional(),
+  customer_email: z.string().email().nullable().optional(),
+  status: z.enum(['READY', 'SHOOTING', 'PREVIEW', 'CONFIRMED', 'FAILED', 'RETRY']).optional(),
+  expected_status: z.nativeEnum(SessionState).optional(),
+}).strict().refine(value => Object.keys(value).length > 0, 'Provide at least one field');
 
 export const updateSessionStateSchema = z.object({
   status: z.nativeEnum(SessionState),
