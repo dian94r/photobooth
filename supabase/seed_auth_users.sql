@@ -4,9 +4,10 @@
 -- Jalankan di: Supabase Dashboard → SQL Editor
 -- Jalankan SETELAH seed.sql (tenant, event, station sudah ada)
 --
--- Credentials untuk login di localhost:3000/login:
---   Admin    → admin@luminarystudio.io    / Admin@Luminary2026!
---   Operator → operator@luminarystudio.io / Operator@Luminary2026!
+-- Set seed.admin_password dan seed.operator_password melalui session setting
+-- sebelum menjalankan script, dalam koneksi SQL yang sama.
+-- Gunakan password unik minimal 12 karakter; jangan simpan nilainya di Git.
+-- Akun: admin@luminarystudio.io dan operator@luminarystudio.io.
 -- ==============================================================================
 
 DO $$
@@ -14,12 +15,20 @@ DECLARE
   v_admin_uuid    UUID := gen_random_uuid();
   v_operator_uuid UUID := gen_random_uuid();
   v_tenant_id     UUID := '11111111-1111-1111-1111-111111111111';
+  v_admin_password TEXT := current_setting('seed.admin_password', true);
+  v_operator_password TEXT := current_setting('seed.operator_password', true);
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.tenants WHERE id = v_tenant_id) THEN
+    RAISE EXCEPTION 'Seed tenant missing. Run seed.sql before seed_auth_users.sql.';
+  END IF;
 
   -- ============================================================
-  -- ADMIN USER: admin@luminarystudio.io / Admin@Luminary2026!
+  -- ADMIN USER
   -- ============================================================
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'admin@luminarystudio.io') THEN
+    IF coalesce(length(v_admin_password), 0) < 12 THEN
+      RAISE EXCEPTION 'Set seed.admin_password to a unique password of at least 12 characters.';
+    END IF;
 
     INSERT INTO auth.users (
       id, instance_id, aud, role, email,
@@ -32,7 +41,7 @@ BEGIN
       '00000000-0000-0000-0000-000000000000',
       'authenticated', 'authenticated',
       'admin@luminarystudio.io',
-      crypt('Admin@Luminary2026!', gen_salt('bf')),
+      crypt(v_admin_password, gen_salt('bf')),
       NOW(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       '{"full_name":"Alex Vance","role":"TENANT_ADMIN"}'::jsonb,
@@ -63,9 +72,12 @@ BEGIN
   END IF;
 
   -- ============================================================
-  -- OPERATOR USER: operator@luminarystudio.io / Operator@Luminary2026!
+  -- OPERATOR USER
   -- ============================================================
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'operator@luminarystudio.io') THEN
+    IF coalesce(length(v_operator_password), 0) < 12 THEN
+      RAISE EXCEPTION 'Set seed.operator_password to a unique password of at least 12 characters.';
+    END IF;
 
     INSERT INTO auth.users (
       id, instance_id, aud, role, email,
@@ -78,7 +90,7 @@ BEGIN
       '00000000-0000-0000-0000-000000000000',
       'authenticated', 'authenticated',
       'operator@luminarystudio.io',
-      crypt('Operator@Luminary2026!', gen_salt('bf')),
+      crypt(v_operator_password, gen_salt('bf')),
       NOW(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       '{"full_name":"Sam Rivera","role":"OPERATOR"}'::jsonb,
