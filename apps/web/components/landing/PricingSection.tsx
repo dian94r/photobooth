@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Check, X } from 'lucide-react';
 import { PRICING_PLANS, COMPARISON_ROWS, formatPrice, type BillingPeriod } from '@/lib/pricing';
 
-export function PricingSection() {
+export function PricingSection({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
   const [billing, setBilling] = useState<BillingPeriod>('monthly');
 
   return (
@@ -46,6 +46,8 @@ export function PricingSection() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
           {PRICING_PLANS.map((plan) => {
             const price = plan.price[billing];
+            const target = `/dashboard/subscription?plan=${encodeURIComponent(plan.id)}&billing=${billing}`;
+            const href = plan.id === 'business' ? plan.cta.href : isLoggedIn ? target : `/login?next=${encodeURIComponent(target)}`;
             return (
               <div
                 key={plan.id}
@@ -83,10 +85,10 @@ export function PricingSection() {
                 </div>
 
                 <Link
-                  href={plan.cta.href}
+                  href={href}
                    className={`w-full py-3 text-sm font-semibold text-center rounded-xl transition-colors mb-7 ${ plan.cta.variant === 'primary' ? 'bg-primary hover:bg-primary-hover text-white shadow-md shadow-primary/25' : 'border border-border hover:bg-primary/5 hover:border-primary/40 text-foreground hover:text-primary' }`}
                 >
-                  {plan.cta.label}
+                  {plan.id === 'business' ? plan.cta.label : 'Review paket'}
                 </Link>
 
                 <ul className="space-y-3 flex-1">

@@ -1,14 +1,18 @@
-import { getUserRole } from '@/lib/role-guard';
+import { dashboardAccessError, getUserRole, hasDashboardAccess, hasSubscriptionBuyerAccess } from '@/lib/role-guard';
 import { createClient } from '@/lib/supabase/server';
 import { UserRole } from '@photobooth/shared';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { DashboardShellClient, DashboardViewerSync } from '@/components/layout/dashboard-shell';
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 
 export interface DashboardWrapperProps {
   children: React.ReactNode;
+  allowSubscriptionBuyer?: boolean;
 }
 
-export async function DashboardWrapper({ children }: DashboardWrapperProps) {
+// Shared only within the current server render; page guards still revalidate
+// authoritative membership on every destination request, not from a client cache.
+const loadDashboardViewer = cache(async () => {
   const supabase = createClient();
 
   const {
@@ -20,17 +24,16 @@ export async function DashboardWrapper({ children }: DashboardWrapperProps) {
     redirect('/login');
   }
 
-  const role = getUserRole(user.user_metadata?.role || user.app_metadata?.role);
   const userName =
     user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
   const userEmail = user.email || undefined;
   const userAvatar = user.user_metadata?.avatar_url || undefined;
 
-  const { data: profile }: any = await supabase.from('profiles').select('tenant_id, role').eq('user_id', user.id).maybeSingle();
-
-  const effectiveRole = profile?.role
-    ? getUserRole(profile.role)
-    : role;
+  const { data: profile, error: profileError } = await supabase.from('profiles').select('tenant_id, role, account_status').eq('user_id', user.id).maybeSingle();
+  if (profileError || (!hasDashboardAccess(profile) && !hasSubscriptionBuyerAccess(profile))) {
+    redirect(`/login?error=${dashboardAccessError(profileError)}`);
+  }
+  const effectiveRole = getUserRole(profile!.role);
 
   const { data: tenant }: any = profile?.tenant_id
     ? await supabase.from('tenants').select('name').eq('id', profile.tenant_id).maybeSingle()
@@ -40,18 +43,20 @@ export async function DashboardWrapper({ children }: DashboardWrapperProps) {
     ? await supabase.from('events').select('name').eq('tenant_id', profile.tenant_id).eq('is_active', true).lte('start_date', new Date().toISOString()).gt('end_date', new Date().toISOString()).order('start_date', { ascending: false }).limit(1).maybeSingle()
     : { data: null };
 
-  return (
-    <DashboardLayout
-      userRole={effectiveRole}
-      userName={userName}
-      userEmail={userEmail}
-      userAvatar={userAvatar}
-      tenantName={tenant?.name}
-      activeEventName={activeEvent?.name || null}
-    >
-      {children}
-    </DashboardLayout>
-  );
+  return { profile, viewer: { userRole: effectiveRole, userName, userEmail, userAvatar,
+    tenantName: tenant?.name, activeEventName: activeEvent?.name || null } };
+});
+
+export async function DashboardShell({ children }: { children: React.ReactNode }) {
+  const { viewer } = await loadDashboardViewer();
+  return <DashboardShellClient initialViewer={viewer}>{children}</DashboardShellClient>;
+}
+
+export async function DashboardWrapper({ children, allowSubscriptionBuyer = false }: DashboardWrapperProps) {
+  const { profile, viewer } = await loadDashboardViewer();
+  if (allowSubscriptionBuyer && !hasSubscriptionBuyerAccess(profile)) redirect('/dashboard');
+  if (viewer.userRole === UserRole.USER && !allowSubscriptionBuyer) redirect('/dashboard/subscription');
+  return <DashboardViewerSync viewer={viewer}>{children}</DashboardViewerSync>;
 }
 
 export type { UserRole };

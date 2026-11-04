@@ -45,6 +45,18 @@ beforeEach(async () => {
 afterAll(() => db.close());
 
 describe('subscription entitlements', () => {
+  it('rejects missing prerequisite migrations before creating subscription tables', async () => {
+    const incomplete = new PGlite();
+    try {
+      const migration = await readFile(resolve(__dirname, '../../../supabase/migrations/019_subscription_entitlements.sql'), 'utf8');
+      await expect(incomplete.exec(migration)).rejects.toThrow('Migration 019 requires migration 018_business_layer.sql');
+      const tables = await incomplete.query<{ table_name: string | null }>("SELECT to_regclass('public.plan_catalog')::text table_name");
+      expect(tables.rows[0].table_name).toBeNull();
+    } finally {
+      await incomplete.close();
+    }
+  });
+
   it('seeds authoritative pricing and feature entitlements', async () => {
     const rows = await db.query<{ plan_key: string; price_minor: number | null; max_stations: number | null; feature_printer: boolean; feature_advanced_analytics: boolean; feature_custom_domain: boolean }>('SELECT plan_key,price_minor,max_stations,feature_printer,feature_advanced_analytics,feature_custom_domain FROM plan_catalog ORDER BY plan_key');
     expect(rows.rows).toEqual([

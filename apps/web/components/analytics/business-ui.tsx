@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
 
 export function useRemote<T>(url: string) {
   const [data, setData] = useState<T | null>(null);
@@ -9,23 +10,24 @@ export function useRemote<T>(url: string) {
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const [settledKey, setSettledKey] = useState('');
+  const [dataUrl, setDataUrl] = useState('');
   const key = `${revision}:${url}`;
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError(''); setData(null);
+    setLoading(true); setError('');
     fetch(url, { signal: controller.signal, cache: 'no-store' })
       .then(async response => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || 'Unable to load records');
         return body as T;
       })
-      .then(body => { if (!controller.signal.aborted) setData(body); })
+      .then(body => { if (!controller.signal.aborted) { setData(body); setDataUrl(url); } })
       .catch(error => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Unable to load records'); })
       .finally(() => { if (!controller.signal.aborted) { setSettledKey(key); setLoading(false); } });
     return () => controller.abort();
   }, [url, key]);
   const current = settledKey === key;
-  return { data: current ? data : null, error: current ? error : '', loading: loading || !current, reload: () => setRevision(value => value + 1) };
+  return { data: dataUrl === url ? data : null, error: current ? error : '', loading: loading || !current, reload: () => setRevision(value => value + 1) };
 }
 
 export async function request(url: string, method: string, payload: unknown) {
@@ -36,7 +38,7 @@ export async function request(url: string, method: string, payload: unknown) {
 }
 
 export function LoadState({ loading, error, empty, reload, noun }: { loading: boolean; error: string; empty: boolean; reload: () => void; noun: string }) {
-  if (loading) return <div role="status" className="rounded-2xl border border-border bg-surface p-8 text-muted-foreground">Loading {noun}...</div>;
+  if (loading) return <DashboardSkeleton variant={noun === 'analytics' ? 'analytics' : noun === 'gallery' ? 'detail' : 'table'} />;
   if (error) return <div role="alert" className="rounded-2xl border border-error/30 bg-surface p-6"><p className="mb-3 text-error">{error}</p><Button variant="outline" onClick={reload}>Try again</Button></div>;
   if (empty) return <div className="rounded-2xl border border-border bg-surface p-8 text-muted-foreground">No {noun} match these filters.</div>;
   return null;

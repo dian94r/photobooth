@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useNavigationData } from "@/components/layout/navigation-feedback";
 import Link from "next/link";
 import { updateOrderSchema } from "@photobooth/validation";
 import { Button } from "@/components/ui/button";
@@ -244,6 +245,7 @@ export function OrderDetail({ id }: { id: string }) {
     order: OrderRow & { revision: number };
   }>(`/api/orders/${id}`, refresh);
   const row = data?.order;
+  useNavigationData({ loading, error, hasData: !!row });
   const reload = () => setRefresh((value) => value + 1);
   return (
     <div className="space-y-6">
@@ -254,7 +256,8 @@ export function OrderDetail({ id }: { id: string }) {
         Back to Orders
       </Link>
       <ResourceState
-        loading={loading}
+        loading={loading && !row}
+        variant="detail"
         error={error}
         empty={!row}
         retry={reload}

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardSkeleton } from "@/components/ui/dashboard-skeleton";
+import { useNavigationData } from "@/components/layout/navigation-feedback";
 
 export const selectClass =
   "h-10 w-full rounded-xl border border-border bg-input px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -174,14 +175,16 @@ export function useResource<T>(url: string, refresh: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [dataUrl, setDataUrl] = useState("");
+  const [settledKey, setSettledKey] = useState("");
+  const key = `${refresh}:${url}`;
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    setData(null);
     request<T>(url, { signal: controller.signal })
       .then((result) => {
-        if (!controller.signal.aborted) setData(result);
+        if (!controller.signal.aborted) { setData(result); setDataUrl(url); }
       })
       .catch((error) => {
         if (!controller.signal.aborted)
@@ -190,11 +193,11 @@ export function useResource<T>(url: string, refresh: number) {
           );
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) { setSettledKey(key); setLoading(false); }
       });
     return () => controller.abort();
-  }, [url, refresh]);
-  return { data, error, loading };
+  }, [url, key]);
+  return { data: dataUrl === url ? data : null, error: settledKey === key ? error : "", loading: loading || settledKey !== key };
 }
 
 export function ResourceState({
@@ -203,21 +206,17 @@ export function ResourceState({
   empty,
   retry,
   children,
+  variant = "table",
 }: {
   loading: boolean;
   error: string;
   empty: boolean;
   retry: () => void;
   children: ReactNode;
+  variant?: "table" | "detail";
 }) {
   if (loading)
-    return (
-      <div aria-label="Loading records" className="space-y-3 p-6">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-      </div>
-    );
+    return <DashboardSkeleton variant={variant} />;
   if (error)
     return (
       <div className="space-y-3 p-6">
@@ -265,6 +264,7 @@ export function BusinessList({
     orders?: OrderRow[];
     total: number;
   }>(`/api/${kind}?${params}`, refresh);
+  useNavigationData({ loading, error, hasData: data !== null });
   const rows = data?.[kind] ?? [];
   const title = kind[0].toUpperCase() + kind.slice(1);
   return (
@@ -354,7 +354,7 @@ export function BusinessList({
       </form>
       <Card className="overflow-hidden">
         <ResourceState
-          loading={loading}
+          loading={loading && !data}
           error={error}
           empty={!rows.length}
           retry={() => setRefresh((value) => value + 1)}

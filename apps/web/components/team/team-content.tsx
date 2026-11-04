@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { UserPlus, UserRound, ShieldOff, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 
 type Member = {
   id: string; email: string; full_name: string; role: string; account_status: string;
@@ -16,18 +18,20 @@ export function TeamContent() {
   const [form, setForm] = useState({ email: '', full_name: '' });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  useNavigationData({ loading, error, hasData: members.length > 0 || (!loading && !error) });
 
-  async function load() {
+  async function load(signal?: AbortSignal) {
     setLoading(true); setError(null);
     try {
-      const response = await fetch('/api/team', { cache: 'no-store' });
+      const response = await fetch('/api/team', { cache: 'no-store', signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Team Management tidak tersedia untuk paket ini.');
+      if (signal?.aborted) return;
       setMembers(data.members ?? []);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memuat anggota tim.'); }
-    finally { setLoading(false); }
+    } catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : 'Gagal memuat anggota tim.'); }
+    finally { if (!signal?.aborted) setLoading(false); }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, []);
 
   async function invite(event: React.FormEvent) {
     event.preventDefault(); setSaving(true); setError(null); setMessage(null);
@@ -64,7 +68,7 @@ export function TeamContent() {
         <Button type="submit" disabled={saving} className="self-end gap-2"><UserPlus className="h-4 w-4" />{saving ? 'Mengirim...' : 'Undang operator'}</Button>
       </form>
       <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-        {loading ? <p role="status" aria-busy="true" className="p-6 text-sm text-foreground-secondary">Memuat anggota tim...</p> : members.length === 0 ? <p className="p-6 text-sm text-foreground-secondary">Belum ada operator.</p> : <table className="w-full min-w-[650px] text-left text-sm"><caption className="sr-only">Daftar operator tenant</caption><thead className="border-b border-border text-foreground-secondary"><tr><th scope="col" className="px-4 py-3">Nama</th><th scope="col" className="px-4 py-3">Email</th><th scope="col" className="px-4 py-3">Status</th><th scope="col" className="px-4 py-3">Assignment</th><th scope="col" className="px-4 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-border">{members.map(member => <tr key={member.id}><td className="px-4 py-3 font-medium">{member.full_name}</td><td className="px-4 py-3">{member.email}</td><td className="px-4 py-3">{member.account_status}</td><td className="px-4 py-3">{member.assignments?.length ? `${member.assignments.length} station` : 'Belum ditugaskan'}</td><td className="px-4 py-3"><Button type="button" size="sm" variant="outline" onClick={() => void toggle(member)} className="gap-2">{member.account_status === 'ACTIVE' ? <ShieldOff className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}{member.account_status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}</Button></td></tr>)}</tbody></table>}
+        {loading && !members.length ? <DashboardSkeleton variant="table" /> : members.length === 0 ? <p className="p-6 text-sm text-foreground-secondary">Belum ada operator.</p> : <table className="w-full min-w-[650px] text-left text-sm"><caption className="sr-only">Daftar operator tenant</caption><thead className="border-b border-border text-foreground-secondary"><tr><th scope="col" className="px-4 py-3">Nama</th><th scope="col" className="px-4 py-3">Email</th><th scope="col" className="px-4 py-3">Status</th><th scope="col" className="px-4 py-3">Assignment</th><th scope="col" className="px-4 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-border">{members.map(member => <tr key={member.id}><td className="px-4 py-3 font-medium">{member.full_name}</td><td className="px-4 py-3">{member.email}</td><td className="px-4 py-3">{member.account_status}</td><td className="px-4 py-3">{member.assignments?.length ? `${member.assignments.length} station` : 'Belum ditugaskan'}</td><td className="px-4 py-3"><Button type="button" size="sm" variant="outline" onClick={() => void toggle(member)} className="gap-2">{member.account_status === 'ACTIVE' ? <ShieldOff className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}{member.account_status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}</Button></td></tr>)}</tbody></table>}
       </div>
     </section>
   );

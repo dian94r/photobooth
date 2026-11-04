@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { formatRelativeTime } from '@/lib/format';
 import { SessionState } from '@photobooth/shared';
 
@@ -37,6 +38,7 @@ export function SessionsContent() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<string>('all');
   const [retryKey, setRetryKey] = useState(0);
+  useNavigationData({ loading: state === 'loading', error, hasData: sessions.length > 0 || state === 'empty' });
 
   const loadData = useCallback(async (signal?: AbortSignal) => {
     setState('loading');
@@ -56,6 +58,7 @@ export function SessionsContent() {
       if (!stationsRes.ok) throw new Error(stationsResult.error || 'Gagal memuat stations.');
       if (!eventsRes.ok) throw new Error(eventsResult.error || 'Gagal memuat events.');
       const rows: SessionRow[] = sessionsResult.sessions ?? [];
+      if (signal?.aborted) return;
       setSessions(
         rows.map((s: SessionRow) => ({
           ...s,
@@ -140,13 +143,7 @@ export function SessionsContent() {
         </Button>
       </div>
 
-      {state === 'loading' && (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-        </div>
-      )}
+      {state === 'loading' && !sessions.length && <DashboardSkeleton variant="table" />}
 
       {state === 'error' && (
         <Card className="flex items-center justify-between border-error/20 bg-error/5">
@@ -184,7 +181,7 @@ export function SessionsContent() {
         </Card>
       )}
 
-      {state === 'loaded' && (
+      {(state === 'loaded' || sessions.length > 0) && (
         <div><p className="mb-3 text-xs text-foreground-muted">Showing {sessions.length} recently loaded sessions. Search and status filters apply to this list.</p><div className="overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">

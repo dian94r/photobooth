@@ -1,4 +1,5 @@
 'use client';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 
 import Link from 'next/link';
 import Image from 'next/image';
@@ -16,6 +17,7 @@ type Action = 'issue' | 'regenerate' | 'revoke' | 'expiry';
 
 export function GalleryDetailContent({ sessionId }: { sessionId: string }) {
   const { data, loading, error, reload } = useRemote<GalleryDetail>(`/api/galleries/${encodeURIComponent(sessionId)}`);
+  useNavigationData({ loading, error, hasData: data !== null });
   const [retention, setRetention] = useState(''); const [expiry, setExpiry] = useState('');
   const [action, setAction] = useState<Action | null>(null); const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(''); const [actionError, setActionError] = useState('');
@@ -58,7 +60,7 @@ export function GalleryDetailContent({ sessionId }: { sessionId: string }) {
   return <div className="space-y-6">
     <Link href="/dashboard/galleries" className="text-sm text-primary underline">Back to galleries</Link>
     <header><h1 className="text-2xl font-bold">Gallery management</h1><p className="mt-1 text-sm text-muted-foreground">Public URLs contain opaque access tokens, never session IDs. Revocation invalidates the public link; previously signed photos may remain accessible briefly.</p></header>
-    <LoadState loading={loading} error={error} empty={false} reload={reload} noun="gallery" />
+    <LoadState loading={loading && !data} error={error} empty={false} reload={reload} noun="gallery" />
     {data && <>
       <Card><div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-semibold">{data.gallery.session_code}</h2><p className="text-sm text-muted-foreground">Session: {data.gallery.session_status}</p></div><Link href={`/dashboard/sessions/${sessionId}`} className="text-sm text-primary underline">View session</Link></div><dl className="mt-4 grid gap-4 sm:grid-cols-3"><div><dt className="text-sm text-muted-foreground">Latest link state</dt><dd className="font-medium">{state === 'UNISSUED' ? 'NOT ISSUED' : state}</dd></div><div><dt className="text-sm text-muted-foreground">Expiry</dt><dd>{timestamp(token?.expires_at ?? null)}</dd></div><div><dt className="text-sm text-muted-foreground">Link views (lifetime)</dt><dd>{token?.access_count.toLocaleString() ?? 'Not issued'}</dd></div></dl></Card>
       <div className="grid gap-6 lg:grid-cols-2"><Card><h2 className="text-lg font-semibold">Public link &amp; QR</h2>{url ? <div className="mt-4 space-y-4"><canvas ref={canvas} aria-label="QR code for the active public gallery" role="img" className="max-w-full rounded-xl bg-white" /><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={async () => { try { await navigator.clipboard.writeText(url); toast({ title: 'Copied!', description: 'Gallery link copied to clipboard.', variant: 'success' }); } catch { toast({ title: 'Unable to copy', description: 'Select and copy the link below.', variant: 'error' }); } }}>Copy link</Button><a href={url} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-border px-5 py-2.5 text-sm">Open gallery</a><Button variant="outline" disabled={!qrReady || busy} onClick={() => { if (!canvas.current) return; const anchor = document.createElement('a'); anchor.href = canvas.current.toDataURL('image/png'); anchor.download = `gallery-${data.gallery.session_code}-qr.png`; anchor.click(); toast({ title: 'Downloaded', description: 'QR code saved as PNG.', variant: 'success' }); }}>Download QR</Button></div><label className="block text-sm">Active public URL<input className={fieldClass} readOnly value={url} onFocus={event => event.currentTarget.select()} /></label></div> : <p className="mt-4 text-sm text-muted-foreground">No active link. Issue or regenerate a link to share this gallery.</p>}</Card>

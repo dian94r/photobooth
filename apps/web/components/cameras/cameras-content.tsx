@@ -5,7 +5,8 @@ import { Camera, RefreshCw, AlertCircle } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { formatRelativeTime } from '@/lib/format';
 import { SYSTEM_DEFAULTS } from '@photobooth/shared';
 
@@ -36,6 +37,7 @@ export function CamerasContent() {
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  useNavigationData({ loading: state === 'loading', error, hasData: cameras.length > 0 || state === 'loaded' });
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 5000); return () => window.clearInterval(timer); }, []);
 
@@ -59,6 +61,7 @@ export function CamerasContent() {
       const stationsResult = await stationsRes.json();
       if (!camerasRes.ok) throw new Error(camerasResult.error || 'Gagal memuat cameras.');
       if (!stationsRes.ok) throw new Error(stationsResult.error || 'Gagal memuat station assignments.');
+      if (signal?.aborted) return;
       setCameras(camerasResult.devices ?? []);
       setStations(stationsResult.stations ?? []);
       setState('loaded');
@@ -91,13 +94,7 @@ export function CamerasContent() {
       </div>
 
       <p className="text-sm text-foreground-secondary">Remote test and reconnect are unavailable. Check the camera connection on the booth computer. Database reports are not a live connection check.</p>
-      {state === 'loading' && (
-        <div className="space-y-3" aria-busy="true">
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
-          ))}
-        </div>
-      )}
+      {state === 'loading' && !cameras.length && <DashboardSkeleton variant="devices" />}
 
       {state === 'error' && (
         <Card className="flex items-center justify-between border-error/20 bg-error/5 p-4">
@@ -115,7 +112,7 @@ export function CamerasContent() {
         </Card>
       )}
 
-      {state === 'loaded' && (
+      {(state === 'loaded' || cameras.length > 0) && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cameras.length === 0 ? (
             <Card className="flex flex-col items-center gap-4 py-16 text-center col-span-full">

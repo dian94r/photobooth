@@ -26,7 +26,11 @@ const config: Config = {
           hover: 'rgb(var(--primary-hover) / <alpha-value>)',
         },
         secondary: 'rgb(var(--secondary) / <alpha-value>)',
-        surface: 'rgb(var(--surface) / <alpha-value>)',
+        surface: {
+          DEFAULT: 'rgb(var(--surface) / <alpha-value>)',
+          elevated: 'rgb(var(--surface-elevated) / <alpha-value>)',
+          muted: 'rgb(var(--surface-muted) / <alpha-value>)',
+        },
         accent: 'rgb(var(--accent) / <alpha-value>)',
         success: 'rgb(var(--success) / <alpha-value>)',
         error: 'rgb(var(--error) / <alpha-value>)',

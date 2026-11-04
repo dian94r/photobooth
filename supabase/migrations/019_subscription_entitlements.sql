@@ -1,5 +1,18 @@
 -- 019_subscription_entitlements.sql
 -- Phase 1 subscription and entitlement model. This migration is additive.
+-- Apply 016, 017, and 018 in order before this migration; do not run it alone.
+
+DO $$
+BEGIN
+  IF to_regprocedure('public.business_role()') IS NULL
+     OR to_regprocedure('public.auth_tenant_id()') IS NULL
+     OR to_regprocedure('public.business_mutation(text,text,uuid,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'Migration 019 requires migration 018_business_layer.sql and its preceding migrations'
+      USING ERRCODE = '55000',
+        HINT = 'Inspect migration history, apply missing prerequisites in order, then run 019. Do not create a placeholder business_role() or disable RLS.';
+  END IF;
+END;
+$$;
 
 CREATE TABLE IF NOT EXISTS public.plan_catalog (
   plan_key text PRIMARY KEY CHECK (plan_key IN ('starter', 'professional', 'business')),

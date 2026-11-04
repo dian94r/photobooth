@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { ActiveEventCard } from './active-event-card';
 import { TodayOverview } from './today-overview';
 import { BoothStatus } from './booth-status';
@@ -15,30 +16,12 @@ import { QuickActions } from './quick-actions';
 import type { DashboardSummary } from './types';
 import { formatDateTime } from '@/lib/format';
 
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-8" aria-busy="true" aria-live="polite">
-      <Skeleton className="h-56 w-full" />
-       <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-28 w-full" />
-        ))}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Skeleton className="h-64 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-      <Skeleton className="h-40 w-full" />
-      <span className="sr-only">Memuat data dashboard...</span>
-    </div>
-  );
-}
-
 export function DashboardData() {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [retryKey, setRetryKey] = useState(0);
+  useNavigationData({ loading: isLoading, error, hasData: data !== null });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -58,6 +41,7 @@ export function DashboardData() {
           throw new Error(result.error || 'Unable to load dashboard data.');
         }
 
+        if (controller.signal.aborted) return;
         setData(result as DashboardSummary);
       } catch (loadError) {
         if (!controller.signal.aborted) {
@@ -76,8 +60,8 @@ export function DashboardData() {
     return () => controller.abort();
   }, [retryKey]);
 
-  if (isLoading) {
-    return <DashboardSkeleton />;
+  if (isLoading && !data) {
+    return <DashboardSkeleton variant="overview" />;
   }
 
   if (error || !data) {

@@ -1,5 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { Database } from '@photobooth/database';
+import { mockPaymentRuntimeAllowed } from './mock-payment-config';
 
 export type Role = 'PLATFORM_OWNER' | 'TENANT_ADMIN' | 'OPERATOR' | 'USER';
 export type Plan = 'FREE' | 'PRO' | 'ENTERPRISE' | string;
@@ -37,12 +38,16 @@ export async function resolveEntitlements(supabase: SupabaseClient<Database>, us
 
   const db = supabase as unknown as { from: (table: string) => any; rpc: (fn: string, args: Record<string, unknown>) => any };
   const subscription = await db.from('subscriptions')
-    .select('plan_key, status, expires_at, current_period_end')
+    .select('plan_key, status, expires_at, current_period_end, payment_source')
     .eq('tenant_id', profile.tenant_id).maybeSingle();
   const entitlement = await db.rpc('effective_permission_context', { p_tenant_id: profile.tenant_id });
   if (subscription.error || !subscription.data || entitlement.error || !entitlement.data) return context;
 
   const row = subscription.data;
+  if (row.payment_source === 'mock_payment' && !mockPaymentRuntimeAllowed()) {
+    context.accountActive = false;
+    return context;
+  }
   const effective = entitlement.data as {
     active?: boolean;
     subscription_id?: string | null;

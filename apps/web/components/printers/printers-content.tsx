@@ -5,7 +5,8 @@ import { Printer, RefreshCw, AlertCircle, AlertTriangle } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { formatRelativeTime } from '@/lib/format';
 import { SYSTEM_DEFAULTS } from '@photobooth/shared';
 
@@ -36,6 +37,7 @@ export function PrintersContent() {
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  useNavigationData({ loading: state === 'loading', error, hasData: printers.length > 0 || state === 'loaded' });
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 5000); return () => window.clearInterval(timer); }, []);
 
@@ -59,6 +61,7 @@ export function PrintersContent() {
       const stationsResult = await stationsRes.json();
       if (!printersRes.ok) throw new Error(printersResult.error || 'Gagal memuat printers.');
        if (!stationsRes.ok) throw new Error(stationsResult.error || 'Gagal memuat station assignments.');
+      if (signal?.aborted) return;
       setPrinters(printersResult.devices ?? []);
       setStations(stationsResult.stations ?? []);
       setState('loaded');
@@ -91,13 +94,7 @@ export function PrintersContent() {
       </div>
 
       <p className="text-sm text-foreground-secondary">Remote test printing and diagnostics are unavailable. Check the printer and local print service on the booth computer. Database reports are not a live connection check.</p>
-      {state === 'loading' && (
-        <div className="space-y-3" aria-busy="true">
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
-          ))}
-        </div>
-      )}
+      {state === 'loading' && !printers.length && <DashboardSkeleton variant="devices" />}
 
       {state === 'error' && (
         <Card className="flex items-center justify-between border-error/20 bg-error/5 p-4">
@@ -115,7 +112,7 @@ export function PrintersContent() {
         </Card>
       )}
 
-      {state === 'loaded' && (
+      {(state === 'loaded' || printers.length > 0) && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {printers.length === 0 ? (
             <Card className="flex flex-col items-center gap-4 py-16 text-center col-span-full">

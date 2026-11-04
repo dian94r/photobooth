@@ -9,7 +9,8 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { formatRelativeTime } from '@/lib/format';
 import { createStationSchema } from '@photobooth/validation';
 import { SYSTEM_DEFAULTS } from '@photobooth/shared';
@@ -48,6 +49,7 @@ export function StationsContent({ canManage = false }: { canManage?: boolean }) 
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+  useNavigationData({ loading: state === 'loading', error, hasData: stations.length > 0 || state === 'empty' });
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 5000); return () => window.clearInterval(timer); }, []);
 
@@ -66,6 +68,7 @@ export function StationsContent({ canManage = false }: { canManage?: boolean }) 
       if (!stationsRes.ok) throw new Error(stationsResult.error || 'Gagal memuat stations.');
       if (!eventsRes.ok) throw new Error(eventsResult.error || 'Gagal memuat events.');
       if (!devicesRes.ok) throw new Error(devicesResult.error || 'Gagal memuat devices.');
+      if (signal?.aborted) return;
       setDevices(devicesResult.devices ?? []);
       setStations(stationsResult.stations ?? []);
       setEvents(eventsResult.events ?? []);
@@ -119,13 +122,7 @@ export function StationsContent({ canManage = false }: { canManage?: boolean }) 
         />
       </div></div>
 
-      {state === 'loading' && (
-        <div className="space-y-3" aria-busy="true">
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
-          ))}
-        </div>
-      )}
+      {state === 'loading' && !stations.length && <DashboardSkeleton variant="table" />}
 
       {state === 'error' && (
         <Card className="flex items-center justify-between border-error/20 bg-error/5">
@@ -158,7 +155,7 @@ export function StationsContent({ canManage = false }: { canManage?: boolean }) 
         </Card>
       )}
 
-      {state === 'loaded' && (
+      {(state === 'loaded' || stations.length > 0) && (
         <div className="overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">

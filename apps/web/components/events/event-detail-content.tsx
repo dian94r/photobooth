@@ -18,7 +18,8 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { SessionState, SYSTEM_DEFAULTS } from '@photobooth/shared';
@@ -175,6 +176,8 @@ function OverviewTab({ event, stations, auditLogs, now }: { event: EventData; st
 function SessionsTab({ eventId, stations }: { eventId: string; stations: StationRow[] }) {
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
 
@@ -188,21 +191,23 @@ function SessionsTab({ eventId, stations }: { eventId: string; stations: Station
     const controller = new AbortController();
     async function load() {
       setState('loading');
+      setError(null);
       try {
         const query = new URLSearchParams({ event_id: eventId, limit: '100' });
         if (filter !== 'all') query.set('status', filter);
         const res = await fetch(`/api/sessions?${query}`, { signal: controller.signal, cache: 'no-store' });
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || 'Failed to load sessions');
+        if (controller.signal.aborted) return;
         setSessions(result.sessions ?? []);
         setState('loaded');
       } catch (e) {
-        if (!controller.signal.aborted) setState('error');
+        if (!controller.signal.aborted) { setError(e instanceof Error ? e.message : 'Failed to load sessions'); setState('error'); }
       }
     }
     load();
     return () => controller.abort();
-  }, [eventId, filter]);
+  }, [eventId, filter, retryKey]);
 
   const filtered = useMemo(() => {
     let result = sessions;
@@ -225,8 +230,8 @@ function SessionsTab({ eventId, stations }: { eventId: string; stations: Station
       </div>
 
       <p className="text-xs text-foreground-muted">Search covers up to the 100 most recent sessions matching the selected status, not the full event history.</p>
-      {state === 'loading' && <div className="space-y-3" aria-busy="true">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-16 w-full" />)}</div>}
-      {state === 'error' && <Card className="border-error/20 bg-error/5 p-4" role="alert"><AlertCircle className="h-5 w-5 text-error" /><p className="mt-2">Failed to load sessions. Change the filter or reopen the tab to retry.</p></Card>}
+      {state === 'loading' && <DashboardSkeleton variant="table" />}
+      {state === 'error' && <Card className="border-error/20 bg-error/5 p-4" role="alert"><AlertCircle className="h-5 w-5 text-error" /><p className="mt-2">{error}</p><Button variant="secondary" onClick={() => setRetryKey(key => key + 1)}>Try again</Button></Card>}
       {state === 'loaded' && <div className="overflow-hidden rounded-2xl border border-border bg-surface">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -451,42 +456,42 @@ export function EventDetailContent({ eventId, canManage = false }: EventDetailCo
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 5000); return () => window.clearInterval(timer); }, []);
   const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const [error, setError] = useState<string | null>(null);
+  useNavigationData({ loading: state === 'loading', error, hasData: event?.id === eventId });
 
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
       setState('loading');
+      setError(null);
       try {
         const res = await fetch(`/api/events/${eventId}`, { signal: controller.signal, cache: 'no-store' });
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || 'Failed to load event');
+        if (controller.signal.aborted) return;
         setEvent(result.event);
         setStations(result.stations ?? []);
         setTemplates(result.templates ?? []);
         setAuditLogs(result.auditLogs ?? []);
         setState('loaded');
       } catch (e) {
-        if (!controller.signal.aborted) setState('error');
+        if (!controller.signal.aborted) { setError(e instanceof Error ? e.message : 'Failed to load event'); setState('error'); }
       }
     }
     load();
     return () => controller.abort();
   }, [eventId, refreshKey]);
 
-  if (state === 'loading') {
-    return (
-      <div className="space-y-8" aria-busy="true">
-        <Skeleton className="h-12 w-1/4" />
-        <div className="grid gap-4 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28 w-full" />)}</div>
-      </div>
-    );
+  if (state === 'loading' && event?.id !== eventId) {
+    return <DashboardSkeleton variant="detail" />;
   }
   if (state === 'error' || !event) {
     return (
       <Card className="flex flex-col items-center gap-4 py-12 text-center border-error/20 bg-error/5">
         <AlertCircle className="h-10 w-10 text-error" />
         <h2 className="text-xl font-bold text-foreground">Unable to load event</h2>
-        <Button variant="secondary" onClick={() => window.location.reload()}>
+        <p className="text-sm text-foreground-secondary">{error}</p>
+        <Button variant="secondary" onClick={() => setRefreshKey(key => key + 1)}>
           <RefreshCw className="mr-2 h-4 w-4" /> TRY AGAIN
         </Button>
       </Card>

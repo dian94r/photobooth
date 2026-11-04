@@ -15,6 +15,7 @@ interface UserAvatarProps {
   email?: string;
   avatar?: string;
   role: UserRole;
+  compact?: boolean;
 }
 
 const roleLabel: Record<UserRole, string> = {
@@ -24,7 +25,7 @@ const roleLabel: Record<UserRole, string> = {
   [UserRole.USER]: 'User',
 };
 
-export function UserAvatar({ name, email, avatar, role }: UserAvatarProps) {
+export function UserAvatar({ name, email, avatar, role, compact = false }: UserAvatarProps) {
   const initials = name
     ? name
         .split(' ')
@@ -35,8 +36,8 @@ export function UserAvatar({ name, email, avatar, role }: UserAvatarProps) {
     : email?.charAt(0).toUpperCase() || '?';
 
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-surface p-2">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-primary to-secondary text-sm font-bold text-white">
+    <div className={cn('flex min-w-0 items-center gap-3 rounded-xl bg-surface p-2', compact && 'flex-wrap')}>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-primary to-secondary text-sm font-bold text-white">
         {avatar ? (
           <img src={avatar} alt={name || 'User'} className="h-full w-full rounded-xl object-cover" />
         ) : (
@@ -44,14 +45,14 @@ export function UserAvatar({ name, email, avatar, role }: UserAvatarProps) {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-foreground">{name || email || 'User'}</div>
+        <div className="truncate text-sm font-medium text-foreground" title={name || email}>{name || email || 'User'}</div>
         <div className="flex items-center gap-1 text-xs text-foreground-secondary">
-          <span>{email}</span>
+          <span className="truncate" title={email}>{email}</span>
           <span className="text-foreground-muted">·</span>
-          <span className="text-primary">{roleLabel[role]}</span>
+          <span className="shrink-0 text-primary">{roleLabel[role]}</span>
         </div>
       </div>
-      <LogoutButton />
+      <div className={compact ? 'w-full' : 'shrink-0'}><LogoutButton /></div>
     </div>
   );
 }
@@ -129,8 +130,8 @@ export function DashboardHeader({
 
   return (
     <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground">
+      <div className="min-w-0 max-w-full space-y-1">
+        <h1 className="break-words text-2xl font-bold text-foreground">
           {getGreeting()}, {userName || 'Operator'}
         </h1>
         <div className="flex flex-wrap items-center gap-2 text-sm text-foreground-secondary">
@@ -163,7 +164,7 @@ export function DashboardHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
         {userRole !== UserRole.USER && (
           <Link href="/dashboard/notifications" aria-label={unreadCount === null ? 'Notifications, unread count unavailable' : `Notifications, ${unreadCount} unread`} className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border hover:bg-surface-muted">
             <Bell className="h-5 w-5" />

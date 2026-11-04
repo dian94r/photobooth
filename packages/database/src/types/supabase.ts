@@ -48,6 +48,18 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['operator_assignments']['Insert']>;
         Relationships: [];
       };
+      mock_payment_settings: {
+        Row: { singleton: boolean; enabled: boolean; environment: string; period_days: number | null; checkout_ttl_minutes: number | null; activation_mode: 'replace_from_activation' | null; business_amount_minor: number | null };
+        Insert: Partial<Database['public']['Tables']['mock_payment_settings']['Row']>;
+        Update: Partial<Database['public']['Tables']['mock_payment_settings']['Row']>;
+        Relationships: [];
+      };
+      mock_payment_transactions: {
+        Row: { id: string; tenant_id: string; user_id: string; plan_key: 'starter' | 'professional' | 'business'; plan_name: string; amount_minor: number; currency: string; period_days: number; status: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED'; activation_status: 'NOT_PAID' | 'PENDING_ACTIVATION' | 'ACTIVE' | 'LEGACY_REVIEW'; activated_by: string | null; activated_at: string | null; expires_at: string; paid_at: string | null; subscription_id: string | null; idempotency_key: string; initial_subscription_snapshot: Json | null; initial_subscription_version: string | null; activation_subscription_snapshot: Json | null; activation_subscription_version: string | null; created_at: string };
+        Insert: Partial<Database['public']['Tables']['mock_payment_transactions']['Row']> & Pick<Database['public']['Tables']['mock_payment_transactions']['Row'], 'tenant_id' | 'user_id' | 'plan_key' | 'plan_name' | 'amount_minor' | 'currency' | 'period_days' | 'expires_at' | 'idempotency_key'>;
+        Update: Partial<Database['public']['Tables']['mock_payment_transactions']['Row']>;
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -318,6 +330,12 @@ export type Database = {
       };
       effective_entitlement_context: { Args: { p_tenant_id?: string | null }; Returns: Json };
       effective_permission_context: { Args: { p_tenant_id?: string | null }; Returns: Json };
+      mock_payments_enabled: { Args: Record<string, never>; Returns: boolean };
+      mock_payment_checkout: { Args: { p_actor_id: string; p_plan_key: string; p_idempotency_key: string }; Returns: Json };
+      mock_payment_settle: { Args: { p_actor_id: string; p_transaction_id: string; p_status: string }; Returns: Json };
+      mock_payment_overview: { Args: { p_actor_id: string }; Returns: Json };
+      mock_payment_activate: { Args: { p_actor_id: string; p_transaction_id: string }; Returns: Json };
+      mock_payment_approval_queue: { Args: { p_actor_id: string }; Returns: Json };
       test_set_subscription: { Args: { p_tenant_id: string; p_plan_key: string; p_status: string; p_expires_at?: string | null }; Returns: Database['public']['Tables']['subscriptions']['Row'] };
     };
     Enums: {

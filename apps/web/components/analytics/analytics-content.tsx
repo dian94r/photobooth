@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { z } from '@photobooth/validation';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -22,6 +23,7 @@ export function AnalyticsContent({ canViewFinancials }: { canViewFinancials: boo
   const [validationError, setValidationError] = useState('');
   const [showTable, setShowTable] = useState(false);
   const { data, loading, error, reload } = useRemote<Analytics>(`/api/analytics?${query}`);
+  useNavigationData({ loading, error, hasData: data !== null });
   const max = Math.max(1, ...(data?.timeseries.flatMap(row => [row.sessions, row.prints]) ?? []));
   const series = data?.timeseries ?? [];
   const visibleMetrics = canViewFinancials && data?.financial_access ? metrics : metrics.filter(([key]) => key !== 'orders');
@@ -39,7 +41,7 @@ export function AnalyticsContent({ canViewFinancials }: { canViewFinancials: boo
       <Button type="submit" disabled={loading}>Apply filters</Button>
     </form>
     {validationError && <p role="alert" className="text-sm text-error">{validationError}</p>}
-    <LoadState loading={loading} error={error} empty={false} reload={reload} noun="analytics" />
+    <LoadState loading={loading && !data} error={error} empty={false} reload={reload} noun="analytics" />
     {data && <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{visibleMetrics.map(([key, label]) => <Card key={key}><p className="text-sm text-muted-foreground">{key === 'gallery_views' ? 'Gallery views (recorded)' : label}</p><p className="mt-2 text-3xl font-semibold tabular-nums">{key === 'gallery_views' && !data.gallery_views_available ? 'Unavailable' : data.counts[key].toLocaleString()}</p></Card>)}</div>
       {!data.gallery_views_available && <p className="text-sm text-muted-foreground">Date-filtered gallery views are unavailable. Existing link counters record lifetime views, not when each view occurred.</p>}

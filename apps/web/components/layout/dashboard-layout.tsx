@@ -5,6 +5,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { MobileHeader, MobileSidebar, Sidebar } from '@/components/layout/sidebar';
 import { DashboardHeader } from '@/components/layout/user-avatar';
 import { UserRole } from '@photobooth/shared';
+import { DashboardContentTransition } from './navigation-feedback';
 
 interface DashboardLayoutProps {
   userRole: UserRole;
@@ -28,7 +29,8 @@ export function DashboardLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <ToastProvider>
+    <div className="flex min-h-dvh bg-background">
       <Sidebar
         userRole={userRole}
         userName={userName}
@@ -59,6 +61,7 @@ export function DashboardLayout({
         <MobileHeader
           onMenuClick={() => setMobileMenuOpen(true)}
           userRole={userRole}
+          open={mobileMenuOpen}
         />
         <main className="flex-1">
           <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
@@ -71,12 +74,11 @@ export function DashboardLayout({
               activeEventName={activeEventName ?? null}
               activeEventStatus={activeEventName ? 'ACTIVE' : 'NO_EVENT'}
             />
-            <ToastProvider>
-              {children}
-            </ToastProvider>
+            <DashboardContentTransition>{children}</DashboardContentTransition>
           </div>
         </main>
       </div>
     </div>
+    </ToastProvider>
   );
 }

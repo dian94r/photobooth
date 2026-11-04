@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { formatRelativeTime } from '@/lib/format';
 
 interface PrintJobRow {
@@ -55,6 +56,7 @@ export function PrintCenterContent() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<PrintJobStatus | 'all'>('all');
   const [retryKey, setRetryKey] = useState(0);
+  useNavigationData({ loading: state === 'loading', error, hasData: jobs.length > 0 || state === 'loaded' });
 
   const loadData = useCallback(async (signal?: AbortSignal) => {
     setState('loading');
@@ -77,6 +79,7 @@ export function PrintCenterContent() {
         session_code: job.sessions?.session_code || (sessionsResult.sessions ?? []).find((s: SessionRow) => s.id === job.session_id)?.session_code || job.session_id?.slice(0, 8) || 'Unknown session',
         station_name: job.stations?.name || (stationsResult.stations ?? []).find((s: StationRow) => s.id === job.station_id)?.name || job.station_id?.slice(0, 8) || 'Unassigned',
       }));
+      if (signal?.aborted) return;
       setJobs(jobsData);
       setState('loaded');
     } catch (loadError) {
@@ -162,19 +165,13 @@ export function PrintCenterContent() {
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
         {STATUS_OPTIONS.map((status) => (
           <Card key={status} className="p-4 text-center">
-            <div className="text-lg font-bold text-foreground">{state === 'loaded' ? stats[status] : '...'}</div>
+            <div className="text-lg font-bold text-foreground">{state === 'loaded' || jobs.length > 0 ? stats[status] : '...'}</div>
             <div className="text-[10px] font-semibold uppercase tracking-wider text-foreground-muted">{status}</div>
           </Card>
         ))}
       </div>
 
-      {state === 'loading' && (
-        <div className="space-y-3" aria-busy="true">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-        </div>
-      )}
+      {state === 'loading' && !jobs.length && <DashboardSkeleton variant="table" />}
 
       {state === 'error' && (
         <Card className="flex items-center justify-between border-error/20 bg-error/5 p-4">
@@ -192,7 +189,7 @@ export function PrintCenterContent() {
         </Card>
       )}
 
-      {state === 'loaded' && (
+      {(state === 'loaded' || jobs.length > 0) && (
         <Card>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">

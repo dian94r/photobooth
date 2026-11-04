@@ -2,6 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
+.navigation-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+.navigation-progress-track {
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, rgb(var(--primary)), rgb(var(--secondary)));
+  animation: navigation-pending 1.2s ease-in-out infinite;
+}
+.navigation-progress[data-pending='false'] .navigation-progress-track {
+  animation: navigation-complete 160ms ease-out forwards;
+}
+.dashboard-content-enter { animation: dashboard-content-enter 160ms ease-out; }
+@keyframes navigation-pending {
+  0% { transform: translateX(-50%) scaleX(.35); }
+  100% { transform: translateX(100%) scaleX(.65); }
+}
+@keyframes navigation-complete {
+  from { transform: none; opacity: 1; }
+  to { transform: none; opacity: 0; }
+}
+@keyframes dashboard-content-enter {
+  from { opacity: .8; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress-track, .dashboard-content-enter { animation: none; }
+}
+
 @layer base {
   :root {
     /* Light theme — warm, professional SaaS palette */

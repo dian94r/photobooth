@@ -9,7 +9,8 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { formatDateTime } from '@/lib/format';
 import { createEventSchema } from '@photobooth/validation';
 
@@ -44,6 +45,7 @@ export function EventsContent({ canManage = false }: { canManage?: boolean }) {
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+  useNavigationData({ loading: state === 'loading', error, hasData: events.length > 0 || state === 'empty' });
 
   const loadEvents = useCallback(async (signal?: AbortSignal) => {
     setState('loading');
@@ -55,6 +57,7 @@ export function EventsContent({ canManage = false }: { canManage?: boolean }) {
         throw new Error(result.error || 'Gagal memuat events.');
       }
       const rows: EventRow[] = result.events ?? [];
+      if (signal?.aborted) return;
       setEvents(rows);
       setState(rows.length === 0 ? 'empty' : 'loaded');
     } catch (loadError) {
@@ -108,13 +111,7 @@ export function EventsContent({ canManage = false }: { canManage?: boolean }) {
         />
       </div>
 
-      {state === 'loading' && (
-        <div className="space-y-3" aria-busy="true">
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
-          ))}
-        </div>
-      )}
+      {state === 'loading' && !events.length && <DashboardSkeleton variant="table" />}
 
       {state === 'error' && (
         <Card className="flex items-center justify-between border-error/20 bg-error/5">
@@ -147,7 +144,7 @@ export function EventsContent({ canManage = false }: { canManage?: boolean }) {
         </Card>
       )}
 
-      {state === 'loaded' && (
+      {(state === 'loaded' || events.length > 0) && (
         <div className="overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">

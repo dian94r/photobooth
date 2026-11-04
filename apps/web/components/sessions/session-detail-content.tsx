@@ -24,7 +24,8 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/dashboard-skeleton';
+import { useNavigationData } from '@/components/layout/navigation-feedback';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { reprintSchema } from '@photobooth/validation';
@@ -465,63 +466,68 @@ export function SessionDetailContent({ sessionId }: SessionDetailContentProps) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [reprintOpen, setReprintOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useNavigationData({ loading: state === 'loading', error, hasData: session?.id === sessionId });
 
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
       setState('loading');
+      setError(null);
       try {
         const sessionRes = await fetch(`/api/sessions/${sessionId}`, { signal: controller.signal, cache: 'no-store' });
 
         const sessionResult = await sessionRes.json();
         if (!sessionRes.ok) throw new Error(sessionResult.error || 'Failed to load session');
 
-        setSession(sessionResult.session);
-        setPhotos(sessionResult.photos ?? []);
-        setPrintJobs(sessionResult.printJobs ?? []);
-        setToken(sessionResult.token);
-        setAuditLogs(sessionResult.auditLogs ?? []);
-        setEventName(null);
-        setStationName(null);
+        if (controller.signal.aborted) return;
+        let nextEventName: string | null = null;
+        let nextStationName: string | null = null;
 
         // Fetch event name
         if (sessionResult.session?.event_id) {
           const eventRes = await fetch(`/api/events/${sessionResult.session.event_id}`, { signal: controller.signal, cache: 'no-store' });
           const eventData = await eventRes.json();
-          if (eventData.event) setEventName(eventData.event.name);
+          if (controller.signal.aborted) return;
+          if (eventData.event) nextEventName = eventData.event.name;
         }
 
         // Fetch station name
         if (sessionResult.session?.station_id) {
           const stationRes = await fetch(`/api/stations`, { signal: controller.signal, cache: 'no-store' });
           const stationData = await stationRes.json();
+          if (controller.signal.aborted) return;
           const station = stationData.stations?.find((s: { id: string; name: string }) => s.id === sessionResult.session.station_id);
-          if (station) setStationName(station.name);
+          if (station) nextStationName = station.name;
         }
 
+        if (controller.signal.aborted) return;
+        setSession(sessionResult.session);
+        setPhotos(sessionResult.photos ?? []);
+        setPrintJobs(sessionResult.printJobs ?? []);
+        setToken(sessionResult.token);
+        setAuditLogs(sessionResult.auditLogs ?? []);
+        setEventName(nextEventName);
+        setStationName(nextStationName);
         setState('loaded');
       } catch (e) {
-        if (!controller.signal.aborted) setState('error');
+        if (!controller.signal.aborted) { setError(e instanceof Error ? e.message : 'Failed to load session'); setState('error'); }
       }
     }
     load();
     return () => controller.abort();
   }, [sessionId, refreshKey]);
 
-  if (state === 'loading') {
-    return (
-      <div className="space-y-8" aria-busy="true">
-        <Skeleton className="h-12 w-1/4" />
-        <div className="grid gap-4 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28 w-full" />)}</div>
-      </div>
-    );
+  if (state === 'loading' && session?.id !== sessionId) {
+    return <DashboardSkeleton variant="detail" />;
   }
   if (state === 'error' || !session) {
     return (
       <Card className="flex flex-col items-center gap-4 py-12 text-center border-error/20 bg-error/5">
         <AlertCircle className="h-10 w-10 text-error" />
         <h2 className="text-xl font-bold text-foreground">Unable to load session</h2>
-        <Button variant="secondary" onClick={() => window.location.reload()}>
+        <p className="text-sm text-foreground-secondary">{error}</p>
+        <Button variant="secondary" onClick={() => setRefreshKey(key => key + 1)}>
           <RefreshCw className="mr-2 h-4 w-4" /> TRY AGAIN
         </Button>
       </Card>
@@ -580,6 +586,7 @@ function ReprintDialog({ session, photos, onClose, onCreated }: { session: Sessi
         const stationData = await stationsRes.json();
         const printerData = await printersRes.json();
         if (!stationsRes.ok || !printersRes.ok) throw new Error(stationData.error || printerData.error || 'Unable to load print destinations.');
+        if (controller.signal.aborted) return;
         setStations(stationData.stations ?? []);
         setPrinters(printerData.devices ?? []);
         setPrinterId((stationData.stations ?? []).find((station: { id: string }) => station.id === session.station_id)?.printer_id || '');

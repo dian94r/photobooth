@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useNavigationData } from "@/components/layout/navigation-feedback";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -107,6 +108,7 @@ export function PackageDetail({ id }: { id: string }) {
     refresh,
   );
   const row = data?.package;
+  useNavigationData({ loading, error, hasData: !!row });
   const reload = () => setRefresh((value) => value + 1);
   return (
     <div className="space-y-6">
@@ -117,7 +119,8 @@ export function PackageDetail({ id }: { id: string }) {
         Back to Packages
       </Link>
       <ResourceState
-        loading={loading}
+        loading={loading && !row}
+        variant="detail"
         error={error}
         empty={!row}
         retry={reload}
