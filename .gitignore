@@ -30,3 +30,4 @@ supabase/.temp/
 
 # Prototype (legacy demo files)
 docs/prototype/
+deno.lock
